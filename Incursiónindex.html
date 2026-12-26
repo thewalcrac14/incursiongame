@@ -67,6 +67,10 @@ button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
 .modal .card{max-width:520px;max-height:85vh;overflow-y:auto;font-size:13px;line-height:1.6}
 .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .winner{font-size:clamp(30px,8vw,56px);font-weight:900;text-align:center;overflow-wrap:anywhere}
+.tier{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.1em;padding:2px 7px;border-radius:99px;vertical-align:middle}
+.t1{background:#475569;color:#f1f5f9}.t2{background:#0369a1;color:#e0f2fe}.t3{background:linear-gradient(90deg,#fde047,#f97316,#ec4899);color:#160a02}
+.result.exotic{animation:glow 1.2s ease-in-out infinite alternate;background:rgba(250,204,21,.12)}
+@keyframes glow{from{box-shadow:0 0 4px #facc15}to{box-shadow:0 0 22px #f97316}}
 .acc summary{cursor:pointer;font-weight:800}
 .acc div{font-size:12px;border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
 @media(max-width:520px){.teams{grid-template-columns:1fr}}
@@ -136,6 +140,7 @@ button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
   <div class="bar"><i id="timeBar"></i></div>
   <div class="card question"><small id="qCat"></small><div id="qText"></div></div>
   <div class="card stack spacer">
+    <div class="chips"><span class="tier t1">COMÚN 50</span><span class="tier t2">RARA 100</span><span class="tier t3">EXÓTICA 175</span></div>
     <div class="row" id="powers"></div>
     <form class="row" id="answerForm">
       <input class="text grow" id="answer" maxlength="40" placeholder="Una respuesta que nadie más diga..." autocomplete="off">
@@ -202,7 +207,7 @@ Una verdura|zanahoria,tomate,cebolla,lechuga,pepino,chile,papa,brocoli,coliflor,
 Una fruta de color amarillo|banano=guineo=platano,mango,piña,limon,melon,pera,maracuya,nance,carambola,papaya,manzana,guayaba,durazno
 Una fruta de color rojo|manzana,fresa,sandia,cereza,granada,jocote,frambuesa,ciruela,uva,mamon,pitahaya,marañon,tomate
 Algo que se desayuna|huevo,frijoles,platano,queso,crema,pan,cafe,leche,cereal,avena,pupusa,tortilla,casamiento,panqueque=hotcake,fruta,yogur,jugo,jamon,salchicha,tostada,aguacate,tamal,waffle
-Un ingrediente de una pizza|queso,tomate,salsa,jamon,pepperoni=peperoni,salami,hongos=champiñones,cebolla,chile,aceituna,piña,carne,pollo,tocino,salchicha,chorizo,oregano,harina,masa,albahaca
+Un ingrediente de una pizza|queso,tomate,salsa,jamon,pepperoni=peperoni,levadura,salami,hongos=champiñones,cebolla,chile,aceituna,piña,carne,pollo,tocino,salchicha,chorizo,oregano,harina,masa,albahaca
 Un postre|pastel,flan,gelatina,helado,arroz con leche,tres leches,pudin,brownie,galleta,quesadilla,semita,torta,cheesecake,mousse,empanada,dulce,nuegados,chilate,torreja,dona,pie,paleta,fresas con crema,chocolate
 Un sabor de helado|vainilla,chocolate,fresa,coco,ron con pasas,limon,mango,cafe,menta,galleta,pistacho,chicle,dulce de leche,caramelo,uva,nance,maracuya,guayaba,mora,nuez,napolitano,zapote,tamarindo,leche
 Una bebida fria|agua,soda=gaseosa,jugo,fresco,horchata,limonada,cerveza,batido=licuado,frozen,te helado,cebada,tamarindo,jamaica,leche,minuta,agua de coco,chan,ensalada,malteada,vino,cafe helado
@@ -260,7 +265,7 @@ Algo que se compra en el supermercado|leche,pan,arroz,frijoles,azucar,sal,aceite
 Un lugar donde hay que hacer silencio|biblioteca,hospital,iglesia,cine,museo,aula,teatro,funeral,velorio,oficina,juzgado,templo,cementerio,clinica,examen,laboratorio
 Un lugar donde hay mucha gente|mercado,estadio,centro comercial,mall,concierto,bus,iglesia,escuela,universidad,cine,playa,feria,hospital,aeropuerto,parque,supermercado,banco,fiesta,discoteca,terminal,centro,carnaval,metrocentro
 Un tipo de tienda o negocio|panaderia,carniceria,farmacia,ferreteria,libreria,zapateria,supermercado,pupuseria,restaurante,barberia,sala de belleza=salon de belleza,cafeteria,joyeria,floristeria,jugueteria,gasolinera,banco,tienda de ropa,veterinaria,cibercafe,lavanderia,pasteleria,tortilleria,optica,sorbeteria
-Algo que se ve en la calle|carro,bus,moto,semaforo,poste,acera,persona,perro,tienda,basura,arbol,bicicleta,camion,microbus,vendedor,casa,rotulo,tumulo,hoyo,bache,taxi,policia,cable,edificio,paso peatonal
+Algo que se ve en la calle|carro,bus,moto,semaforo,poste,acera,persona,perro,tienda,basura,arbol,bicicleta,camion,microbus,vendedor,casa,rotulo,tumulo,hidrante,hoyo,bache,taxi,policia,cable,edificio,paso peatonal
 Un accidente geografico|montaña,volcan,rio,lago,mar,oceano,isla,peninsula,golfo,bahia,cerro,colina,valle,llanura,desierto,selva,cascada,cañon,meseta,cordillera,cueva,playa,acantilado,glaciar,laguna,estero
 # DIVERSION
 Un deporte|futbol,basquetbol=baloncesto,voleibol,beisbol,tenis,natacion,atletismo,boxeo,ciclismo,karate,taekwondo,judo,surf,golf,rugby,hockey,ping pong=tenis de mesa,softbol,ajedrez,gimnasia,lucha,esgrima,patinaje,skate,pesas,halterofilia,esqui,balonmano,badminton,remo,equitacion,futsal,automovilismo,billar,boliche
@@ -291,7 +296,7 @@ Algo que huele bien|perfume,flor,rosa,jabon,cafe,pan,comida,fruta,vainilla,canel
 Algo que huele mal|basura,zorrillo,pies,calcetin,zapato,excremento=popo,orina,sudor,huevo podrido,pescado,drenaje,aguas negras,animal muerto,humo,vomito,axila,pedo,letrina,comida podrida,cebolla,ajo,queso,perro mojado,aliento
 Algo que hace ruido|perro,carro,moto,bocina,alarma,tambor,campana,licuadora,bebe,gallo,televisor,radio,trueno,cohete,avion,camion,pito,reloj,bateria,martillo,taladro,sirena,cuete,ventilador,lavadora
 Algo que esta en el cielo|sol,luna,estrella,nube,avion,pajaro,arcoiris,cometa,planeta,helicoptero,globo,piscucha=barrilete=papalote,satelite,rayo,meteorito,dron,aurora,cohete,lluvia
-Un fenomeno del clima o la naturaleza|lluvia,sol,viento,nieve,granizo,trueno,rayo,relampago,arcoiris,neblina,huracan,tornado,tormenta,sequia,inundacion,terremoto=temblor,erupcion,tsunami,niebla,rocio,frio,calor,nublado,temporal,derrumbe
+Un fenomeno del clima o la naturaleza|lluvia,sol,viento,nieve,granizo,trueno,rayo,relampago,arcoiris,neblina,huracan,tornado,tormenta,sequia,inundacion,terremoto=temblor,erupcion,tsunami,niebla,rocio,aurora,frio,calor,nublado,temporal,derrumbe
 Algo que usas cuando llueve|paraguas=sombrilla,capa,impermeable,botas,sueter,chaqueta=chumpa,gorra,bolsa,toalla,abrigo,limpiaparabrisas,canaleta,techo,sombrero
 Una marca de telefono|samsung,apple=iphone,xiaomi,huawei,motorola,nokia,sony,lg,oppo,vivo,realme,honor,tecno,infinix,zte,alcatel,google=pixel,oneplus,blu,asus,blackberry,poco,redmi
 Una marca de carro|toyota,nissan,honda,hyundai,kia,mazda,mitsubishi,ford,chevrolet,volkswagen,suzuki,isuzu,bmw,mercedes benz=mercedes,audi,ferrari,lamborghini,porsche,tesla,jeep,subaru,renault,peugeot,fiat,volvo,lexus,dodge,byd
@@ -416,6 +421,215 @@ const variants = LETTER_SETS.map(([cat, label, sources]) => {
 for (let k = 0; QUESTIONS.length < 300 && variants.some(v => k < v.length); k++)
   variants.forEach(v => { if (v[k] && QUESTIONS.length < 300) addQuestion(...v[k]); });
 
+const TIER_DATA = `
+Un animal con rayas|cebra,tigre,abeja|okapi,tejon,pez angel,hiena,pez cebra
+Un animal con manchas|jirafa,leopardo,vaca,perro dalmata|ocelote,tigrillo,lince,foca
+Un animal de granja|vaca,cerdo,gallina,caballo|ganso,buey,mula
+Un animal que vuela|aguila,paloma,loro,mosca|torogoz,condor,pelicano,garza,libelula
+Un animal del mar|tiburon,ballena,delfin,pez,pulpo|manati,erizo de mar,mantarraya,morsa,anguila
+Un animal muy grande|elefante,ballena,jirafa|bisonte,anaconda,morsa,orca
+Un animal muy pequeño|hormiga,pulga,mosca,zancudo|acaro,colibri,polilla,garrapata
+Una mascota|perro,gato,pez|huron,cuyo,erizo,iguana
+Un animal peligroso|leon,tigre,serpiente,tiburon,cocodrilo|piraña,medusa,bufalo,hipopotamo
+Un insecto|hormiga,mosca,abeja,zancudo,cucaracha|gorgojo,mantis,termita,cigarra,chinche
+Un animal que salta|canguro,conejo,rana|lemur,liebre,pulga
+Un animal lento|tortuga,caracol,perezoso|manati,camaleon,babosa,estrella de mar
+Un animal rapido|guepardo,leon,caballo,tigre|gacela,galgo,antilope,halcon
+Un animal que sale de noche|murcielago,buho,gato|armadillo,tacuazin,tarantula,coyote
+Un ave|aguila,paloma,loro,gallina|urraca,zanate,codorniz,condor,cisne,flamenco
+Un animal de la selva|mono,leon,tigre,serpiente|tapir,orangutan,perezoso,caiman
+Un reptil|serpiente,cocodrilo,lagartija,iguana|dragon de komodo,gecko,piton,garrobo
+Un animal que pone huevos|gallina,pato,tortuga|ornitorrinco,codorniz,avestruz,pinguino
+Un animal con cuernos|toro,vaca,venado,cabra|alce,gacela,jirafa,reno,bisonte
+Un animal con caparazon|tortuga,caracol,cangrejo|armadillo,ostra,escarabajo
+Un animal de color blanco|conejo,oso polar,gato,perro|beluga,zorro artico,garza
+Un animal de color negro|cuervo,pantera,gato,perro|zanate,grillo,escarabajo,gorila
+Una fruta|manzana,mango,banano,uva,sandia,naranja,piña|paterna,carao,pitahaya,arrayan,mamey,granadilla,higo
+Una verdura|zanahoria,tomate,cebolla,lechuga,pepino,papa|chipilin,izote,pacaya,berenjena,remolacha,arveja
+Una fruta de color amarillo|banano,mango,piña,limon|carambola,durazno,maracuya,nance
+Una fruta de color rojo|manzana,fresa,sandia,cereza|pitahaya,marañon,mamon,granada,frambuesa
+Algo que se desayuna|huevo,frijoles,pan,cafe,platano|waffle,avena,salchicha,aguacate,tamal
+Un ingrediente de una pizza|queso,tomate,jamon,pepperoni|albahaca,oregano,aceituna,levadura,masa
+Un postre|pastel,flan,gelatina,helado|torreja,nuegados,mousse,chilate,brownie
+Un sabor de helado|vainilla,chocolate,fresa,coco|pistacho,zapote,nance,napolitano,guayaba
+Una bebida fria|agua,soda,jugo,horchata|chan,malteada,cebada,agua de coco,minuta
+Una bebida caliente|cafe,te,chocolate,atol|shuco,chilate,infusion,mocaccino,expreso
+Algo dulce|azucar,dulce,miel,chocolate,pastel|panela,flan,dona,semita,leche condensada
+Algo salado|sal,papas fritas,churros,queso|anchoas,consome,salsa de soya,aceitunas
+Algo que pica|chile,zancudo,jalapeño|wasabi,ortiga,jengibre,curry,mostaza
+Una comida rapida|hamburguesa,pizza,hot dog,papas fritas,pollo frito|shawarma,burrito,alitas
+Una sopa|sopa de res,sopa de pollo,sopa de gallina,sopa de frijoles,maruchan|pozole,sopa de chipilin,sopa de mondongo,ramen
+Algo que se come con las manos|pupusa,pizza,hamburguesa,pan|elote,empanada,churros,alitas,nachos
+Algo que hay en el refrigerador|agua,leche,queso,huevo,crema|sobras,mayonesa,mantequilla,hielo
+Algo que se le pone al pan|mantequilla,mermelada,jalea,queso,jamon,frijoles|leche condensada,miel,aguacate,nutella
+Algo que se cocina frito|papa,pollo,huevo,platano|nuegados,yuca,camaron,queso
+Algo que se come en el cine|palomitas,nachos,soda,dulces|gomitas,frozen,helado,agua
+Un lacteo|leche,queso,crema,yogur|kefir,suero,requeson,cuajada
+Una carne que se come|res,pollo,cerdo,pescado|iguana,cordero,venado,codorniz,conejo,pato
+Un condimento o salsa|sal,ketchup,mayonesa,pimienta,mostaza|tomillo,laurel,achiote,comino,salsa inglesa
+Un grano o semilla que se come|arroz,frijol,maiz|quinoa,morro,maicillo,pistacho,ajonjoli,chan
+Algo que hay en una cocina|estufa,refrigerador,plato,cuchara,olla,vaso|rallador,colador,tostadora,comal,tabla de picar
+Algo que hay en un baño|inodoro,jabon,lavamanos,ducha,toalla,espejo|tina,enjuague bucal,rasuradora,pila
+Algo que hay en un dormitorio|cama,almohada,sabana,colcha|comoda,hamaca,peluche,reloj
+Algo que hay en una sala|sofa,televisor,mesa|consola,florero,hamaca,estante,alfombra
+Un mueble|cama,mesa,silla,sofa,ropero|chinero,taburete,butaca,mecedora,gabinete
+Un electrodomestico|refrigerador,licuadora,estufa,microondas,lavadora,televisor|extractor,lavavajillas,arrocera,freidora,aspiradora
+Algo que se enchufa|televisor,cargador,refrigerador,licuadora,plancha|router,impresora,tostadora,aspiradora
+Algo que se rompe facil|vaso,vidrio,plato,huevo,espejo|burbuja,ceramica,piñata,lentes
+Algo que siempre se pierde|llaves,control remoto,calcetin,lapicero|memoria usb,sacapuntas,gancho de pelo,paraguas
+Algo que se usa para limpiar|escoba,trapeador,trapo,jabon|plumero,mascon,franela,limpiavidrios,paste
+Una herramienta|martillo,destornillador,serrucho,alicate,pala|cincel,llave allen,lijadora,nivel,soldador,piocha
+Algo que tiene llave|puerta,carro,candado,casa,moto|piano,cofre,locker,diario,escritorio
+Algo que se lava|ropa,plato,carro,manos,pelo|moto,ventana,sabana,piso
+Algo que da luz|foco,sol,lampara,vela,linterna|candil,luciernaga,faro,fosforo,reflector
+Un utensilio para comer o cocinar|cuchara,tenedor,cuchillo,plato,olla|molinillo,abrelatas,palillos,huacal,rallador
+Algo que se conecta al celular|cargador,audifonos,cable usb|teclado,microfono,reloj,memoria,adaptador
+Un util escolar|lapiz,lapicero,cuaderno,borrador,regla|compas,transportador,engrapadora,tirro,escuadra
+Una materia de estudio|matematica,lenguaje,ciencias,sociales,ingles|filosofia,estadistica,derecho,contabilidad,civica
+Una profesion u oficio|medico,maestro,ingeniero,abogado,policia|astronauta,farmaceutico,sastre,cientifico,zapatero,soldador
+Algo que hay en un aula|pizarra,pupitre,silla,maestro|proyector,mapa,cartel,reloj
+Algo que hay en una oficina|computadora,escritorio,silla,telefono,impresora|perforadora,sello,clip,fotocopiadora
+Algo que se hace en el recreo|comer,jugar,platicar,correr|leer,dormir,cantar,estudiar
+Una parte de una computadora|teclado,mouse,monitor,pantalla,cpu|ssd,fuente de poder,touchpad,tarjeta grafica,placa madre
+Un medio de comunicacion|television,radio,celular,internet|telegrama,fax,podcast,carta
+Un pais de America|el salvador,guatemala,honduras,mexico,estados unidos|surinam,guyana,barbados,dominica,santa lucia,bahamas
+Un pais de Europa|españa,francia,italia,alemania,inglaterra|andorra,malta,luxemburgo,estonia,letonia,lituania,eslovenia,albania
+Un pais de Asia o Africa|china,japon,egipto,corea del sur,india|nepal,mongolia,senegal,angola,tunez,camerun,tanzania,madagascar
+Una ciudad famosa|paris,nueva york,londres,roma,tokio|praga,viena,lisboa,estambul,sidney,quito
+Un lugar para ir de vacaciones|playa,montaña,lago,hotel|hacienda,isla,crucero,bosque
+Algo que se ve en la playa|arena,mar,ola,sol,concha|salvavidas,pelicano,tabla de surf,roca,tortuga
+Algo que se ve en un parque|arbol,banca,columpio,niño|estatua,farol,kiosco,ardilla,sorbetero
+Algo que hay en un hospital|doctor,enfermera,camilla,jeringa,medicina|bisturi,gasa,oxigeno,quirofano,estetoscopio
+Algo que se compra en el supermercado|leche,pan,arroz,frijoles,azucar|atun,harina,detergente,cereal
+Un lugar donde hay que hacer silencio|biblioteca,hospital,iglesia,cine|juzgado,laboratorio,museo,cementerio
+Un lugar donde hay mucha gente|mercado,estadio,centro comercial,concierto|terminal,carnaval,banco,aeropuerto
+Un tipo de tienda o negocio|panaderia,farmacia,ferreteria,supermercado,pupuseria|optica,lavanderia,floristeria,tortilleria,cibercafe
+Algo que se ve en la calle|carro,bus,moto,semaforo,persona|tumulo,hidrante,cable,rotulo,paso peatonal
+Un accidente geografico|montaña,volcan,rio,lago|estero,glaciar,meseta,peninsula,golfo,cordillera
+Un deporte|futbol,basquetbol,voleibol,beisbol,natacion|esgrima,badminton,halterofilia,remo,equitacion,balonmano
+Un deporte con pelota|futbol,basquetbol,voleibol,beisbol,tenis|waterpolo,squash,cricket,fronton
+Un juego de mesa|ajedrez,damas,monopoly,domino,cartas|risk,clue,scrabble,damas chinas,basta
+Un instrumento musical|guitarra,piano,bateria,flauta,violin|oboe,banjo,tuba,arpa,contrabajo,armonica,xilofono
+Un genero de musica|pop,rock,cumbia,reggaeton,salsa|bolero,tango,indie,disco,vallenato,blues
+Un videojuego|minecraft,free fire,fortnite,roblox,fifa|terraria,tetris,street fighter,rocket league,geometry dash
+Una pelicula animada|toy story,shrek,frozen,coco,cars|megamente,spirit,dumbo,soul,luca,wall e
+Un superheroe|superman,batman,spiderman,iron man,hulk|shazam,cyborg,hawkeye,flecha verde,antman,chapulin colorado
+Un personaje de caricatura|mickey mouse,bob esponja,goku,tom,homero|mafalda,coraje,doraemon,oggy,pucca,popeye
+Algo que se hace en una fiesta|bailar,comer,cantar,beber|brindar,karaoke,aplaudir,felicitar
+Un pasatiempo|leer,jugar,dibujar,bailar,escuchar musica|tejer,coleccionar,jardineria,pescar,fotografia
+Algo que se regala en un cumpleaños|juguete,ropa,zapatos,dinero,pastel|taza,tarjeta,bicicleta,libro,anillo
+Algo que se ve en un circo|payaso,carpa,mago,leon,elefante|zanquero,contorsionista,tragafuegos,monociclo
+Un color|rojo,azul,amarillo,verde,negro,blanco|cian,magenta,indigo,ocre,caqui,aqua,salmon
+Una parte del cuerpo|cabeza,mano,ojo,pie,nariz,boca,brazo|talon,pantorrilla,muslo,pestaña,ombligo,muñeca
+Un organo o parte interna|corazon,pulmon,cerebro,higado,riñon|bazo,apendice,vesicula,tiroides,diafragma,traquea
+Una prenda de vestir|camisa,pantalon,falda,vestido,camiseta|overol,delantal,chaleco,bufanda
+Algo que se usa en los pies|zapato,tenis,sandalia,calcetin|mocasin,aletas,esquis,patines
+Un accesorio para usar|reloj,collar,anillo,arete,gorra|diadema,piercing,bufanda,corbata
+Un medio de transporte|carro,bus,moto,avion,bicicleta|teleferico,tranvia,submarino,velero,globo aerostatico,canoa
+Algo redondo|pelota,sol,luna,moneda,rueda|medalla,canica,burbuja,aro,cd
+Algo de color rojo|sangre,tomate,manzana,fresa,rosa|rubi,marte,labial,ladrillo
+Algo de color verde|hoja,arbol,zacate,limon|esmeralda,trebol,cactus,pizarra
+Algo que huele bien|perfume,flor,jabon,cafe|incienso,tierra mojada,canela,vainilla,lluvia
+Algo que huele mal|basura,pies,zorrillo,calcetin|letrina,axila,drenaje,aliento,perro mojado
+Algo que hace ruido|perro,carro,moto,bocina,alarma|taladro,sirena,campana,trueno,gallo
+Algo que esta en el cielo|sol,luna,estrella,nube,avion|aurora,dron,satelite,meteorito,piscucha
+Un fenomeno del clima o la naturaleza|lluvia,sol,viento,terremoto|aurora,rocio,sequia,granizo,derrumbe
+Algo que usas cuando llueve|paraguas,capa,sueter,botas|limpiaparabrisas,canaleta,impermeable,sombrero
+Una marca de telefono|samsung,apple,xiaomi,huawei,motorola|blackberry,alcatel,blu,oneplus,infinix,asus
+Una marca de carro|toyota,nissan,honda,hyundai,kia|peugeot,renault,byd,volvo,lexus,subaru
+Una aplicacion del celular|whatsapp,facebook,instagram,tiktok,youtube|duolingo,linkedin,pinterest,canva,indrive
+Algo que haces antes de dormir|cepillarse,bañarse,usar el celular,rezar|pensar,cerrar la puerta,leer,tomar agua
+Algo que haces al despertar|bañarse,cepillarse,desayunar,revisar el celular|bostezar,estirarse,hacer ejercicio,tender la cama
+Algo muy frio|hielo,nieve,helado,refrigerador|iceberg,glaciar,antartida,granizo
+Algo muy caliente|sol,fuego,plancha,estufa,cafe|asfalto,brasa,lava,vapor,infierno
+Una emocion o sentimiento|alegria,tristeza,enojo,miedo,amor|nostalgia,euforia,ternura,gratitud,angustia,frustracion
+Algo que se infla|globo,vejiga,llanta,pelota|pez globo,airbag,pulmon,chicle,castillo inflable
+Algo que tiene ruedas|carro,moto,bicicleta,bus,camion|monopatin,carretilla,maleta,silla de ruedas,triciclo
+Algo que se abre y se cierra|puerta,ventana,libro,ojo,boca|zipper,cortina,chorro,tijeras,laptop
+Una celebracion o dia de fiesta|navidad,cumpleaños,año nuevo,boda,semana santa|accion de gracias,baby shower,dia de la cruz,reyes magos,fiestas agostinas
+Un nombre de persona con la letra M|maria,mario,marta,miguel,manuel|moises,manolo,magdalena,matias,marlon,milagro
+Una figura geometrica|circulo,cuadrado,triangulo,rectangulo|decagono,paralelogramo,prisma,heptagono,trapecio
+Un material|madera,metal,plastico,vidrio,hierro|bronce,lana,hule,ceramica,barro,acero
+Un planeta o astro|tierra,marte,sol,luna,jupiter|pluton,asteroide,urano,neptuno,cometa
+Un arbol o planta|mango,rosa,pino,maquilishuat|balsamo,nim,amate,helecho,caoba,sabila
+Una flor|rosa,girasol,margarita,tulipan|ave del paraiso,loto,amapola,gardenia,hortensia,dalia
+Una comida tipica de El Salvador|pupusa,tamal,yuca frita,pasteles,empanada|riguas,shuco,chilate,enchiladas,elote loco,torreja
+Un relleno de pupusa|queso,frijoles,chicharron,revueltas,loroco|pescado,hongos,zanahoria,espinaca,pepperoni,tocino
+Un departamento de El Salvador|san salvador,santa ana,san miguel,la libertad,sonsonate|cabañas,morazan,cuscatlan,chalatenango
+Un volcan de El Salvador|izalco,santa ana,san salvador,san miguel|chingo,tecapa,guazapa,usulutan,conchagua
+Una playa de El Salvador|el tunco,el zonte,costa del sol,el cuco|mizata,el amatal,san diego,metalio,el pimental,las tunas
+Un lago o laguna de El Salvador|coatepeque,ilopango,güija|aramuaca,las ninfas,apastepeque,el jocotal,olomega
+Una palabra salvadoreña|cipote,chero,puchica,bicho,vaya|chirajo,maitro,chuña,bayunco,chineado
+Una bebida tipica salvadoreña|horchata,cebada,tamarindo,ensalada|chaparro,chicha,arrayan,shuco,chilate
+Un municipio o pueblo salvadoreño para visitar|suchitoto,juayua,ataco,santa tecla|nahulingo,perquin,salcoatitan,san ignacio,santiago de maria,tamanique
+Un lugar turistico de El Salvador|el boqueron,el tunco,puerta del diablo,coatepeque,suchitoto|cihuatan,el imposible,montecristo,atecozol,amapulapa,ichanmichen
+Un personaje de las leyendas salvadoreñas|siguanaba,cipitio,cadejo|managuas,cuyancua,tabudo,mico brujo,partideño,gritona
+Un dulce tipico salvadoreño|conserva de coco,leche de burra,dulce de panela,dulce de atado|zapotillo,colacion,huevito de leche,alboroto,mazapan
+Un ingrediente del curtido|repollo,zanahoria,cebolla|remolacha,agua,sal
+Una fruta que se vende en el mercado|mango,sandia,jocote,piña,guineo|paterna,carao,arrayan,anona,zapote
+Algo que se ve en una feria patronal|rueda,carrusel,pupusa,cohete|tiro al blanco,reina,carroza,chicago,loteria
+Algo que escuchas en un bus|musica,cobrador,bocina,reggaeton|predicador,freno,llanto,timbre,pasaje
+Una ciudad o cabecera de El Salvador|san salvador,santa ana,san miguel,sonsonate|sensuntepeque,san francisco gotera,zacatecoluca,cojutepeque
+Un rio de El Salvador|lempa,paz,acelhuate|sensunapan,sumpul,torola,goascoran,jiboa
+Un animal que se ve en El Salvador|perro,gato,vaca,gallina|cotuza,cusuco,pijuyo,venado,torogoz
+Algo que se come en Semana Santa|torreja,jocote en miel,pescado seco,mango|arroz con leche,empanada,minuta
+Algo que hay en Navidad|arbol,regalo,luces,nacimiento,cohete|guirnalda,villancico,ponche,pesebre
+Algo que se ve en un cumpleaños|pastel,piñata,vela,globo,regalo|serpentina,confeti,gorro,payaso,sorpresa
+Algo que hay en una playa o piscina para flotar|flotador,salvavidas,llanta|tabla,lancha,colchon inflable
+Algo que se ve en una iglesia|cruz,banca,altar,santo,biblia|vitral,pulpito,microfono,campana
+Algo que hay en una granja|vaca,cerdo,gallina,caballo|granero,establo,pozo,tractor
+Algo que hay en una ferreteria|martillo,clavo,pintura,tornillo|lija,candado,alambre,cinta metrica
+Algo que hay en una farmacia|medicina,pastilla,jarabe,alcohol|termometro,pañal,pomada,curita
+Algo que hay en una libreria|libro,cuaderno,lapiz,lapicero|cartulina,calculadora,folder,plumon
+Algo que hay en una panaderia|pan,semita,quesadilla,pastel|salpor,peperecha,viejita,marquesote
+Algo que lleva un policia|pistola,uniforme,esposas,placa,gorra|libreta,silbato,linterna,macana
+Algo que usa un medico|estetoscopio,bata,guantes,mascarilla|tensiometro,bisturi,receta,linterna
+Algo que hay en una cancha de futbol|porteria,pelota,jugador,arbitro|banderin,marcador,linea,red
+Algo que se hace en la playa|nadar,asolearse,jugar,descansar|bucear,surfear,hacer castillos,pescar
+Algo que se hace en la escuela|estudiar,leer,escribir,jugar|exponer,sumar,cantar,pintar
+Un quehacer de la casa|barrer,trapear,lavar,cocinar|coser,sacudir,fregar,regar
+Algo que se hace con las manos|escribir,aplaudir,saludar,agarrar|amasar,tejer,señalar,coser
+Algo que se hace con los pies|caminar,correr,saltar,patear|trepar,pedalear,marchar,nadar
+Un sentido del cuerpo|vista,oido|olfato,tacto
+Un dia de la semana|lunes,viernes,sabado,domingo|miercoles,jueves
+Un mes del año|diciembre,enero,febrero|setiembre,agosto,abril
+Un numero del uno al diez|uno,cinco,diez,siete|nueve,cuatro,seis
+Un continente u oceano|america,europa,asia,africa|indico,artico,antartida
+Un idioma|español,ingles,frances|nahuat,quechua,maya,hebreo,hindi,turco,sueco,latin
+Una moneda del mundo|dolar,euro,peso,colon|rupia,rublo,won,franco,balboa,cordoba
+Un familiar|mama,papa,hermano,abuelo|bisabuelo,yerno,nuera,padrino
+Una joya o metal precioso|oro,plata,diamante,anillo|jade,zafiro,platino,perla
+Un tipo de vivienda|casa,apartamento,mansion|iglu,choza,meson,quinta
+Una parte de un carro|llanta,motor,puerta,volante,freno|radiador,clutch,bumper,capo,escape
+Una parte de una casa|puerta,ventana,techo,cocina,sala|balcon,columna,terraza,corredor
+Una parte de un arbol|raiz,tronco,rama,hoja|savia,copa,corteza
+Un sabor|dulce,salado,acido|umami,agridulce
+Algo suave|algodon,almohada,peluche,nube|malvavisco,seda,pan
+Algo pesado|piedra,elefante,carro|yunque,plomo,ballena,piano
+Algo pegajoso|chicle,pegamento,miel,goma|resina,melaza,telaraña,slime
+Algo filoso o puntiagudo|cuchillo,machete,tijeras,aguja|anzuelo,colmillo,cuma,alfiler
+Algo que mide|regla,cinta metrica,reloj,bascula|barometro,odometro,calendario,contador`;
+const TIER_NAME = { 1: 'COMÚN', 2: 'RARA', 3: 'EXÓTICA' };
+const TIER_POINTS = { 1: 50, 2: 100, 3: 175 };
+const TIERS = new Map();
+function setTier(map, word, tier) { if (!map.has(word)) map.set(word, tier); }
+TIER_DATA.trim().split('\n').forEach(line => {
+  const [q, common, exotic] = line.split('|');
+  const map = new Map(), index = ANSWERS.get(q);
+  common.split(',').forEach(w => setTier(map, index.get(clean(w)), 1));
+  exotic.split(',').forEach(w => setTier(map, index.get(clean(w)), 3));
+  TIERS.set(q, map);
+});
+QUESTIONS.filter(x => !TIERS.has(x.q)).forEach(({ q }) => {
+  const map = new Map();
+  new Set(ANSWERS.get(q).values()).forEach(word => {
+    const found = [...TIERS].filter(([base]) => RAW[base] && [...ANSWERS.get(base).values()].includes(word)).map(([base, t]) => t.get(word) || 2);
+    if (found.length) map.set(word, Math.min(...found));
+  });
+  TIERS.set(q, map);
+});
+const tierOf = (question, text) => TIERS.get(question)?.get(findAnswer(question, text)) || 2;
+
 const PRETTY = { pais: 'país', America: 'América', Africa: 'África', tipica: 'típica', tipico: 'típico', arbol: 'árbol', util: 'útil', profesion: 'profesión', electrodomestico: 'electrodoméstico', rapida: 'rápida', rapido: 'rápido', fria: 'fría', frio: 'frío', genero: 'género', musica: 'música', pelicula: 'película', superheroe: 'superhéroe', geografico: 'geográfico', geometrica: 'geométrica', telefono: 'teléfono', aplicacion: 'aplicación', organo: 'órgano', comunicacion: 'comunicación', fenomeno: 'fenómeno', emocion: 'emoción', celebracion: 'celebración', volcan: 'volcán', turistico: 'turístico', lacteo: 'lácteo', caparazon: 'caparazón', diversion: 'diversión', facil: 'fácil', esta: 'está', dia: 'día' };
 const pretty = q => q.replace(/[A-Za-z]+/g, w => PRETTY[w] || w);
 
@@ -474,16 +688,17 @@ function tone(freq, dur = .14, type = 'sine', vol = .07, to = null) {
 const boom = () => { tone(130, .6, 'sawtooth', .12, 30); tone(70, .8, 'square', .08, 25); };
 
 const myName = () => ($('nick').value.trim() || 'Explorador').slice(0, 14);
-const roomId = code => 'incursion-v3-' + code;
+const roomId = code => 'incursion-v4-' + code;
 const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
 
 function makePlayer(id, name, color, team) {
-  return { id, name, color, team, pts: 0, lives: host ? host.cfg.lives : 3, answer: '', pending: false, approved: false, annulled: false, powers: ['double', 'shield', 'sabotage'], power: null, gain: 0, note: '', unique: false };
+  return { id, name, color, team, pts: 0, lives: host ? host.cfg.lives : 3, answer: '', pending: false, approved: false, annulled: false, speed: 0, ms: 0, tier: 0, exotics: 0, time: 0, powers: ['double', 'shield', 'sabotage'], power: null, gain: 0, note: '', unique: false };
 }
 const teamCount = t => host.players.filter(p => p.team === t).length;
 const smallerTeam = () => teamCount(0) <= teamCount(1) ? 0 : 1;
 const alive = p => game_mode() === 'teams' || p.lives > 0;
 const game_mode = () => (isHost ? host.cfg.mode : game.cfg.mode);
+const ranking = (a, b) => b.pts - a.pts || b.exotics - a.exotics || a.time - b.time;
 const teamScores = players => [0, 1].map(t => players.filter(p => p.team === t).reduce((s, p) => s + p.pts, 0));
 
 function createRoom(tries = 0) {
@@ -576,6 +791,9 @@ function act(id, d) {
     if (pending && !d.review) return;
     p.pending = pending;
     p.answer = text;
+    const left = Math.max(0, host.deadline - Date.now());
+    p.speed = Math.round(20 * left / host.cfg.duration);
+    p.ms = host.cfg.duration - left;
     p.power = p.powers.includes(d.power) ? d.power : null;
     if (p.power) p.powers = p.powers.filter(x => x !== p.power);
     publish(); checkAllAnswered();
@@ -618,7 +836,7 @@ function startRound() {
   host.phase = 'playing';
   host.q = nextQuestion();
   host.battle = null;
-  host.players.forEach(p => Object.assign(p, { answer: '', pending: false, approved: false, annulled: false, power: null, gain: 0, note: '', unique: false }));
+  host.players.forEach(p => Object.assign(p, { answer: '', pending: false, approved: false, annulled: false, speed: 0, ms: host.cfg.duration, tier: 0, power: null, gain: 0, note: '', unique: false }));
   host.deadline = Date.now() + host.cfg.duration;
   clearTimeout(host.timer);
   host.timer = setTimeout(resolveRound, host.cfg.duration);
@@ -634,10 +852,11 @@ function checkAllAnswered() {
 function resolveRound() {
   if (!host || host.phase !== 'playing') return;
   clearTimeout(host.timer);
-  host.before = new Map(host.players.map(p => [p.id, { pts: p.pts, lives: p.lives }]));
+  host.before = new Map(host.players.map(p => [p.id, { pts: p.pts, lives: p.lives, exotics: p.exotics, time: p.time }]));
   host.players.forEach(p => p.wasActive = alive(p));
   const power = scoreRound();
-  host.battle = { id: ++host.battleId, power };
+  const stars = host.players.filter(p => p.tier === 3);
+  host.battle = { id: ++host.battleId, power, stars: stars.map(p => ({ name: p.name, team: p.team })) };
   host.history.push(historyEntry());
   host.phase = 'result';
   publish();
@@ -646,7 +865,7 @@ function resolveRound() {
 const historyEntry = () => ({ round: host.round, q: host.q.q, entries: host.players.map(p => ({ name: p.name, answer: p.answer || '—', gain: p.gain })) });
 
 function scoreRound() {
-  host.players.forEach(p => Object.assign(p, host.before.get(p.id) || {}, { gain: 0, note: '', unique: false }));
+  host.players.forEach(p => Object.assign(p, host.before.get(p.id) || {}, { gain: 0, note: '', unique: false, tier: 0 }));
   const teams = host.cfg.mode === 'teams';
   const active = host.players.filter(p => p.wasActive);
   const count = {};
@@ -659,8 +878,10 @@ function scoreRound() {
     if (!counts(p)) { p.note = !p.answer ? 'Sin respuesta' : p.annulled ? 'Anulada por el anfitrión' : 'No está en la lista: falta que el anfitrión la acepte'; return; }
     const n = count[key(p)];
     p.unique = n === 1;
-    p.gain = p.unique || p.power === 'shield' ? 100 : Math.max(20, 100 - 35 * (n - 1));
-    p.note = p.unique ? 'Respuesta única' : `Repetida ${n} veces`;
+    p.tier = tierOf(host.q.q, p.answer);
+    const base = TIER_POINTS[p.tier];
+    p.gain = (p.unique || p.power === 'shield' ? base : Math.round(base / n)) + p.speed;
+    p.note = `${p.unique ? 'Nadie más la dijo' : `Repetida ${n} veces`} · Rapidez +${p.speed}`;
     if (p.power === 'double') p.gain *= 2;
     p.gain *= mult;
     if (p.power) p.note += ' · ' + POWERS[p.power][0];
@@ -670,7 +891,11 @@ function scoreRound() {
     const squad = active.filter(p => p.team === t);
     if (squad.length > 1 && squad.every(p => p.unique)) squad.forEach(p => { p.gain += 25; p.note += ' · Ataque sincronizado +25'; });
   });
-  active.forEach(p => p.pts += p.gain);
+  active.forEach(p => {
+    p.pts += p.gain;
+    p.time += p.ms;
+    if (p.tier === 3) p.exotics++;
+  });
 
   active.filter(p => p.power === 'sabotage').forEach(p => {
     const rival = active.filter(x => x !== p && (!teams || x.team !== p.team)).sort((a, b) => b.pts - a.pts)[0];
@@ -713,7 +938,7 @@ function advance() {
   if (!host || host.phase !== 'result') return;
   if (!matchOver()) return startRound();
   const teams = host.cfg.mode === 'teams';
-  const ranked = [...host.players].sort((a, b) => b.pts - a.pts);
+  const ranked = [...host.players].sort(ranking);
   const s = teamScores(host.players);
   let winTeam = null;
   if (teams) winTeam = !teamCount(1) ? 0 : !teamCount(0) ? 1 : s[0] > s[1] ? 0 : 1;
@@ -805,10 +1030,11 @@ function playBattle(s) {
   closeOverlays();
   show(null);
   const [a, b] = s.battle.power;
-  $('bannerTitle').textContent = 'DOOMSDAY';
-  $('bannerSub').textContent = s.cfg.mode === 'teams' ? `Poder de ataque: Azul ${a} · Roja ${b}` : 'Las Tierras entran en guerra';
+  $('bannerTitle').textContent = s.battle.stars.length ? '¡EXÓTICA!' : 'DOOMSDAY';
+  $('bannerSub').textContent = (s.battle.stars.length ? `Megamisil de ${s.battle.stars.map(x => x.name).join(', ')} · ` : '') + (s.cfg.mode === 'teams' ? `Azul ${a} vs Roja ${b}` : 'Las Tierras entran en guerra');
   $('banner').classList.add('open');
-  scene.battle(s.battle.power);
+  scene.battle(s.battle.power, s.battle.stars);
+  if (s.battle.stars.length) [523, 659, 784, 1047].forEach((f, i) => timers.push(setTimeout(() => tone(f, .35, 'triangle', .1), i * 130)));
   timers.push(setTimeout(() => {
     $('banner').classList.remove('open');
     if (game && game.phase === 'result') { renderResult(); $('resultOverlay').classList.add('open'); countMissions(); }
@@ -819,9 +1045,9 @@ function renderResult() {
   $('resultTitle').textContent = `Ronda ${game.round} · ${pretty(game.q.q)}${game.round < game.cfg.rounds ? ` · Faltan ${game.cfg.rounds - game.round} para el choque` : ' · Impacto inminente'}`;
   $('scoreResult').innerHTML = scoreHtml();
   const teams = game.cfg.mode === 'teams';
-  $('resultRows').innerHTML = [...game.players].sort((a, b) => b.pts - a.pts).map(p => `
-    <div class="result" style="border-left-color:${teams ? (p.team ? 'var(--red)' : 'var(--blue)') : esc(p.color)}">
-      <div><strong>${esc(p.name)}: ${esc(p.answer || '—')}</strong><small>${esc(p.note)}${teams ? '' : ' · ♥ ' + Math.max(0, p.lives)}</small></div>
+  $('resultRows').innerHTML = [...game.players].sort(ranking).map(p => `
+    <div class="result ${p.tier === 3 ? 'exotic' : ''}" style="border-left-color:${teams ? (p.team ? 'var(--red)' : 'var(--blue)') : esc(p.color)}">
+      <div>${p.tier ? `<span class="tier t${p.tier}">${TIER_NAME[p.tier]} ${TIER_POINTS[p.tier]}</span> ` : ''}<strong>${esc(p.name)}: ${esc(p.answer || '—')}</strong><small>${esc(p.note)}${teams ? '' : ' · ♥ ' + Math.max(0, p.lives)}</small></div>
       <div class="pts">${p.gain >= 0 ? '+' : ''}${p.gain}<small>${p.pts} pts</small>${isHost && p.pending && !p.approved ? `<button class="x" data-accept="${esc(p.id)}">Aceptar</button>` : ''}${isHost && p.gain > 0 ? `<button class="x" data-annul="${esc(p.id)}">Anular</button>` : ''}</div>
     </div>`).join('');
   const s = teamScores(game.players);
@@ -855,7 +1081,7 @@ function playFinal(s) {
     if (!game || game.phase !== 'final') return;
     $('winner').textContent = champ.name;
     $('winnerSub').textContent = `Primer lugar con ${champ.pts} puntos` + (teams ? ` · Gana la ${TEAM_NAME[game.final.winTeam]}` : '');
-    $('finalRows').innerHTML = (teams ? `<div class="scorebar">${scoreHtml()}</div>` : '') + [...game.players].sort((a, b) => b.pts - a.pts).map((p, i) =>
+    $('finalRows').innerHTML = (teams ? `<div class="scorebar">${scoreHtml()}</div>` : '') + [...game.players].sort(ranking).map((p, i) =>
       `<div class="result" style="border-left-color:${esc(p.color)}"><strong>${i + 1}. ${esc(p.name)}</strong><div class="pts">${p.pts} pts</div></div>`).join('');
     $('history').innerHTML = game.history.map(h => `<div><b>Ronda ${h.round}: ${esc(pretty(h.q))}</b><br>${h.entries.map(e => `${esc(e.name)}: ${esc(e.answer)} (${e.gain})`).join(' · ')}</div>`).join('');
     $('btnAgain').textContent = isHost ? 'VOLVER A LA SALA' : 'Esperando al anfitrión...';
@@ -963,14 +1189,15 @@ const scene = (() => {
       const sx = a.x, sy = a.y, ex = b.x + m.ox * R, ey = b.y + m.oy * R;
       const at = q => ({ x: (1 - q) ** 2 * sx + 2 * (1 - q) * q * (W / 2) + q * q * ex, y: (1 - q) ** 2 * sy + 2 * (1 - q) * q * (H * .48 + m.arc * H) + q * q * ey });
       if (p >= 1) {
-        burst(ex, ey, 22, 6, ['#facc15', '#f97316', '#fef08a', '#ef4444']);
+        burst(ex, ey, m.big ? 110 : 22, m.big ? 12 : 6, ['#facc15', '#f97316', '#fef08a', '#ef4444']);
+        if (m.big) { flash = .5; shake = 40; boom(); }
         damage[1 - m.from] = Math.min(.95, damage[1 - m.from] + m.hit);
         shake = Math.min(30, shake + 9); if (k % 2 === 0) boom();
         missiles.splice(k, 1); continue;
       }
       const head = at(p), tail = at(Math.max(0, p - .14));
-      ctx.strokeStyle = m.from ? '#f87171' : '#38bdf8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(head.x, head.y, 5, 0, 7); ctx.fill();
+      ctx.strokeStyle = m.big ? '#fde047' : m.from ? '#f87171' : '#38bdf8'; ctx.lineWidth = m.big ? 12 : 4; ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(head.x, head.y, m.big ? 13 : 5, 0, 7); ctx.fill();
     }
 
     for (let k = sparks.length - 1; k >= 0; k--) {
@@ -1004,12 +1231,16 @@ const scene = (() => {
       else if (s.phase === 'playing') nearTarget = Math.min(1, (s.round - 1) / s.cfg.rounds);
       else if (s.phase === 'result') nearTarget = Math.min(1, s.round / s.cfg.rounds);
     },
-    battle(power) {
+    battle(power, gold = []) {
       mode = 'battle'; t0 = performance.now(); missiles = [];
       const max = Math.max(1, ...power);
       [0, 1].forEach(from => {
         const n = power[from] > 0 ? Math.max(2, Math.round(power[from] / max * 9)) : 0;
         for (let i = 0; i < n; i++) missiles.push({ from, start: .4 + i * .32 + from * .15, dur: 1.5, arc: (i % 2 ? 1 : -1) * (.15 + Math.random() * .25), ox: Math.random() - .5, oy: Math.random() - .5, hit: .15 * power[from] / max / n });
+      });
+      gold.forEach((g, i) => {
+        const from = gameMode === 'teams' ? g.team : i % 2;
+        missiles.push({ from, big: true, start: 1.6 + i * .25, dur: 2, arc: i % 2 ? .3 : -.3, ox: 0, oy: 0, hit: .08 });
       });
       tone(200, 1.2, 'sawtooth', .05, 900);
     },
@@ -1036,7 +1267,8 @@ $('btnClose').onclick = () => $('modal').classList.remove('open');
 $('btnAudio').onclick = () => { soundOn = !soundOn; $('btnAudio').textContent = soundOn ? '🔊' : '🔇'; };
 $('btnRules').onclick = () => modal('Reglas', `
   <p><b>Respuestas:</b> deben estar en la lista de la pregunta. Si crees que la tuya es correcta, envíala dos veces y el anfitrión decide.</p>
-  <p><b>Puntos:</b> respuesta que nadie repite = 100. Repetida = 65, 30 o 20. Sin respuesta = 0.</p>
+  <p><b>Puntos:</b> Común 50, Rara 100, Exótica 175, más hasta 20 por rapidez. Si otros dicen lo mismo, los puntos de rareza se dividen entre los que la repiten.</p>
+  <p><b>Desempate:</b> más respuestas exóticas y, después, menor tiempo al responder.</p>
   <p><b>5 vs 5:</b> se suman los puntos de cada Tierra. Si todo un equipo (2 o más) responde distinto, cada uno gana +25. Al final explota la Tierra con menos puntos. Con empate hay muerte súbita.</p>
   <p><b>Todos contra todos:</b> pierdes una vida si no respondes, si repites o si quedas de último (con 3 o más jugadores).</p>
   <p><b>Habilidades (una vez por partida):</b> Doble impacto, Escudo y Sabotaje.</p>
