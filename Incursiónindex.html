@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INCURSIÓN — El Choque Diario</title>
+<style>
+:root{--bg:#05070c;--panel:rgba(12,16,28,.92);--line:rgba(255,255,255,.16);--text:#f3f5f8;--muted:#9aa4b8;--gold:#facc15;--blue:#38bdf8;--red:#f87171;--ok:#22c55e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+.topbar{position:fixed;top:12px;left:12px;right:12px;z-index:40;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.topbar>*{pointer-events:auto}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:60;background:#2a2408;border:1px solid var(--gold);color:#fef08a;padding:8px 14px;border-radius:12px;font-size:12px;font-weight:600;max-width:92vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.screen{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;padding:66px 14px 20px;overflow-y:auto;gap:14px}
+.screen.active{display:flex}
+.logo{font-size:clamp(34px,9vw,80px);font-weight:900;letter-spacing:.18em;text-indent:.18em;text-align:center;background:linear-gradient(#fff,#dbeafe 55%,#fde68a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{letter-spacing:.3em;font-size:12px;color:#cbd5e1;text-transform:uppercase;text-align:center}
+.card{width:min(720px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;flex-shrink:0}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.field input,.field select,.text{height:42px;background:#070a12;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:15px;letter-spacing:normal;text-transform:none;color:var(--text);min-width:0}
+.btn{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:999px;padding:11px 18px;font-weight:800;font-size:13px}
+.btn.primary{background:linear-gradient(90deg,#fff,#fde047);color:#090c12;border:none}
+.btn.on{border-color:var(--gold);color:#fef08a;background:rgba(250,204,21,.16)}
+.grow{flex:1}
+.spacer{margin-top:auto}
+.code{font-size:36px;font-weight:900;letter-spacing:.18em}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.team.blue{border-color:var(--blue)}.team.red{border-color:var(--red)}
+.team h4{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.slot{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.05);font-size:13px;font-weight:700;overflow:hidden}
+.slot.free{color:var(--muted);font-weight:400}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.hud{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.hud b{color:var(--gold)}
+.bar{width:min(720px,100%);height:12px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;flex:none}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--blue),var(--gold),#ef4444)}
+.question{text-align:center}
+.question small{color:var(--gold);letter-spacing:.2em;font-size:10px;font-weight:800}
+.question div{font-size:clamp(19px,4vw,30px);font-weight:800;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{padding:5px 10px;border-radius:99px;font-size:11px;border:1px solid var(--line);background:var(--panel)}
+.chip.done{border-color:var(--ok);color:#86efac}
+.scorebar{display:flex;justify-content:space-between;font-weight:900;font-size:15px;width:min(720px,100%)}
+.scorebar .b{color:var(--blue)}.scorebar .r{color:var(--red)}
+.overlay{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;padding:66px 14px 20px;overflow-y:auto;gap:12px;background:rgba(4,6,12,.78)}
+.overlay.open{display:flex}
+.result{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.04);border-left:3px solid transparent}
+.result small{display:block;color:var(--muted);font-size:11px}
+.result strong{font-size:13px;overflow-wrap:anywhere}
+.result .pts{text-align:right;font-weight:900;white-space:nowrap}
+.x{background:none;border:1px solid var(--line);border-radius:8px;font-size:11px;padding:4px 7px;margin-left:6px}
+.banner{position:fixed;left:0;right:0;bottom:8%;z-index:15;text-align:center;display:none;pointer-events:none;padding:0 12px}
+.banner.open{display:block}
+.banner h2{font-size:clamp(24px,6vw,58px);letter-spacing:.14em;color:#fef08a;text-shadow:0 0 30px #f59e0b,0 0 70px #ef4444}
+.banner p{display:inline-block;margin-top:8px;background:rgba(5,7,12,.8);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:13px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,5,10,.8);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.modal .card{max-width:520px;max-height:85vh;overflow-y:auto;font-size:13px;line-height:1.6}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.winner{font-size:clamp(30px,8vw,56px);font-weight:900;text-align:center;overflow-wrap:anywhere}
+.acc summary{cursor:pointer;font-weight:800}
+.acc div{font-size:12px;border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}
+@media(max-width:520px){.teams{grid-template-columns:1fr}}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<canvas id="world"></canvas>
+
+<header class="topbar">
+  <button class="pill" id="btnHome">☰ Salir</button>
+  <div class="row">
+    <span class="pill" id="roomPill" hidden></span>
+    <button class="pill" id="btnAudio" title="Sonido">🔊</button>
+  </div>
+</header>
+<div class="toast" id="toast"></div>
+
+<section class="screen active" id="homeScreen">
+  <div class="logo">INCURSIÓN</div>
+  <div class="sub">El Choque Diario</div>
+  <p class="sub" style="letter-spacing:.08em;text-transform:none">Responde distinto a los demás, ataca la otra Tierra y sobrevive</p>
+  <div class="card stack spacer">
+    <label class="field">Tu apodo<input id="nick" maxlength="14" placeholder="Explorador"></label>
+    <button class="btn primary" id="btnCreate">CREAR SALA</button>
+    <div class="row">
+      <input class="text grow" id="joinCode" maxlength="8" placeholder="Código de sala">
+      <button class="btn" id="btnJoin">UNIRME</button>
+    </div>
+    <div class="row">
+      <button class="btn grow" id="btnRules">Reglas</button>
+      <button class="btn grow" id="btnSkins">Vestidor</button>
+      <button class="btn grow" id="btnMissions">Misiones</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="roomScreen">
+  <div class="card stack">
+    <div class="row">
+      <div class="grow"><div class="sub" style="text-align:left">Código de sala</div><div class="code" id="bigCode"></div></div>
+      <button class="btn" id="btnCopy">Copiar enlace</button>
+    </div>
+    <div class="row">
+      <button class="btn grow" data-mode="teams">⚔️ 5 vs 5</button>
+      <button class="btn grow" data-mode="ffa">👤 Todos contra todos</button>
+    </div>
+    <div id="lobbyPlayers"></div>
+    <button class="btn" id="btnSwitch">Cambiar de equipo</button>
+    <div class="row">
+      <label class="field">Rondas<select id="cfgRounds"><option>3</option><option>5</option><option selected>7</option><option>10</option><option>12</option></select></label>
+      <label class="field">Tiempo<select id="cfgDuration"><option value="15000">15 s</option><option value="22000" selected>22 s</option><option value="30000">30 s</option><option value="45000">45 s</option></select></label>
+      <label class="field" id="livesField">Vidas<select id="cfgLives"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+      <label class="field">Preguntas<select id="cfgDeck"><option value="all">Variadas</option><option value="sv">Solo El Salvador</option></select></label>
+    </div>
+    <div class="row" id="customRow">
+      <input class="text grow" id="customQ" maxlength="120" placeholder="Agrega tu propia pregunta">
+      <button class="btn" id="btnAddQ">Agregar</button>
+    </div>
+    <button class="btn primary" id="btnStart">INICIAR INCURSIÓN</button>
+  </div>
+</section>
+
+<section class="screen" id="gameScreen">
+  <div class="hud"><span id="hudRound"></span><span id="hudMe"></span></div>
+  <div class="scorebar" id="scorePlay"></div>
+  <div class="bar"><i id="timeBar"></i></div>
+  <div class="card question"><small id="qCat"></small><div id="qText"></div></div>
+  <div class="card stack spacer">
+    <div class="row" id="powers"></div>
+    <form class="row" id="answerForm">
+      <input class="text grow" id="answer" maxlength="40" placeholder="Una respuesta que nadie más diga..." autocomplete="off">
+      <button class="btn primary" id="btnSend">ENVIAR</button>
+    </form>
+    <div class="chips" id="chips"></div>
+  </div>
+</section>
+
+<div class="banner" id="banner"><h2 id="bannerTitle"></h2><p id="bannerSub"></p></div>
+
+<section class="overlay" id="resultOverlay">
+  <div class="sub" id="resultTitle"></div>
+  <div class="scorebar" id="scoreResult"></div>
+  <div class="card stack" id="resultRows"></div>
+  <button class="btn primary" id="btnNext"></button>
+</section>
+
+<section class="overlay" id="finalOverlay">
+  <div style="font-size:44px">🚀</div>
+  <div class="sub">Evacúa en la nave</div>
+  <div class="winner" id="winner"></div>
+  <div class="sub" id="winnerSub"></div>
+  <div class="card stack" id="finalRows"></div>
+  <details class="card acc"><summary>Todas las respuestas</summary><section id="history"></section></details>
+  <button class="btn primary" id="btnAgain"></button>
+</section>
+
+<div class="modal" id="modal">
+  <div class="card stack"><h3 id="modalTitle"></h3><div id="modalBody"></div><button class="btn" id="btnClose">Cerrar</button></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const BANK = `
+# ANIMALES
+Un animal con rayas|cebra,tigre,abeja,avispa,mapache,okapi,tejon,zorrillo=mofeta,pez payaso,pez cebra,gato,serpiente coral=coral,hiena,ardilla,pez angel
+Un animal con manchas|jirafa,leopardo,guepardo=chita,jaguar,vaca,perro dalmata=dalmata,hiena,catarina=mariquita,ocelote,venado,foca,sapo,rana,lince,gato,tigrillo
+Un animal de granja|vaca,toro,cerdo=cuche=chancho=marrano,gallina,gallo,pollo,pato,caballo,yegua,burro,mula,oveja,cabra=chivo,conejo,pavo=chompipe,ganso,buey,ternero,perro,gato
+Un animal que vuela|aguila,paloma,loro=perico,murcielago,mosca,mosquito=zancudo,abeja,avispa,mariposa,libelula,colibri,buho,lechuza,halcon,zopilote,gaviota,pato,ganso,cuervo,golondrina,canario,tucan,quetzal,guacamaya,torogoz,condor,polilla,luciernaga,catarina=mariquita,pelicano,garza
+Un animal del mar|tiburon,ballena,delfin,pulpo,calamar,medusa=aguamala,estrella de mar,cangrejo,camaron,langosta,atun,pez,tortuga,foca,morsa,orca,mantarraya=raya,anguila,caballito de mar,pez payaso,pez espada,ostra,almeja,concha,coral,erizo de mar,manati
+Un animal muy grande|elefante,ballena,jirafa,hipopotamo,rinoceronte,oso,cocodrilo,tiburon,bufalo,bisonte,caballo,camello,anaconda,gorila,orca,morsa,vaca,toro
+Un animal muy pequeño|hormiga,pulga,piojo,mosca,zancudo=mosquito,abeja,raton,colibri,garrapata,acaro,catarina=mariquita,araña,grillo,caracol,hamster,pollito,luciernaga,polilla
+Una mascota|perro,gato,pez,hamster,conejo,perico=loro,tortuga,canario,iguana,huron,cuyo=cobaya,raton,pajaro,caballo,serpiente,erizo,pollito
+Un animal peligroso|leon,tigre,serpiente=culebra,cocodrilo,tiburon,oso,escorpion=alacran,araña,hipopotamo,rinoceronte,elefante,lobo,jaguar,leopardo,puma,zancudo=mosquito,medusa,avispa,toro,bufalo,piraña,cobra,anaconda,gorila,hiena
+Un insecto|hormiga,abeja,avispa,mosca,mosquito=zancudo,cucaracha,grillo,saltamontes=chapulin,mariposa,libelula,catarina=mariquita,escarabajo,pulga,piojo,polilla,luciernaga,termita=comejen,mantis,chinche,cigarra=chicharra,abejorro,gorgojo
+Un animal que salta|canguro,conejo,liebre,rana,sapo,grillo,saltamontes=chapulin,pulga,delfin,gato,venado,caballo,mono,ardilla,cabra,lemur,tigre
+Un animal lento|tortuga,caracol,babosa,perezoso,koala,oruga=gusano,lombriz,estrella de mar,caballito de mar,manati,camaleon,iguana
+Un animal rapido|guepardo=chita,leon,tigre,caballo,liebre,conejo,halcon,aguila,galgo,avestruz,antilope,gacela,delfin,colibri,venado,leopardo,puma,jaguar,lobo
+Un animal que sale de noche|murcielago,buho,lechuza,mapache,tacuazin=zarigueya,gato,lobo,coyote,zorrillo,luciernaga,sapo,rana,raton,rata,cucaracha,zancudo,polilla,armadillo=cusuco,grillo,tarantula,jaguar
+Un ave|aguila,paloma,loro=perico,gallina,gallo,pato,ganso,pavo=chompipe,colibri,buho,lechuza,halcon,zopilote,gaviota,cuervo,golondrina,canario,tucan,quetzal,guacamaya,torogoz,avestruz,pinguino,flamenco,pelicano,garza,cisne,condor,codorniz,zanate,urraca
+Un animal de la selva|mono,jaguar,tigre,leon,gorila,chimpance,serpiente,anaconda,boa,tucan,loro,guacamaya,perezoso,rana,cocodrilo,caiman,orangutan,tapir,puma,elefante,pantera,leopardo,iguana
+Un reptil|serpiente=culebra,cocodrilo,caiman,lagartija,iguana,tortuga,camaleon,garrobo,gecko,boa,anaconda,cobra,piton,dragon de komodo
+Un animal que pone huevos|gallina,pato,aguila,paloma,loro,tortuga,cocodrilo,serpiente,iguana,lagartija,rana,sapo,pez,avestruz,pinguino,ornitorrinco,araña,mariposa,hormiga,codorniz,ganso,pavo
+Un animal con cuernos|toro,vaca,cabra=chivo,venado,ciervo,rinoceronte,bufalo,bisonte,alce,antilope,reno,carnero,buey,gacela,jirafa
+Un animal con caparazon|tortuga,caracol,cangrejo,armadillo=cusuco,almeja,ostra,langosta,camaron,concha,escarabajo
+Un animal de color blanco|oso polar,conejo,cisne,paloma,oveja,gato,perro,caballo,garza,raton,cabra,beluga,zorro artico,lechuza
+Un animal de color negro|cuervo,pantera,gato,perro,zanate,zopilote,hormiga,murcielago,araña,caballo,toro,cucaracha,grillo,gorila,escarabajo
+# COMIDA
+Una fruta|manzana,pera,uva,mango,sandia,melon,piña,banano=guineo=platano,naranja,mandarina,limon,fresa,papaya,guayaba,jocote,marañon,coco,kiwi,durazno=melocoton,cereza,ciruela,maracuya,nance,zapote,mamey,mamon,arrayan,anona,guanabana,tamarindo,granadilla,granada,higo,mora,frambuesa,arandano,aguacate,lima,toronja,carao,pitahaya,paterna
+Una verdura|zanahoria,tomate,cebolla,lechuga,pepino,chile,papa,brocoli,coliflor,repollo,rabano,güisquil=chayote,ayote,pipian,ejote,espinaca,apio,cilantro,ajo,remolacha,berenjena,calabacin=zucchini,yuca,camote,loroco,chipilin,mora,perejil,elote,arveja,izote,pacaya
+Una fruta de color amarillo|banano=guineo=platano,mango,piña,limon,melon,pera,maracuya,nance,carambola,papaya,manzana,guayaba,durazno
+Una fruta de color rojo|manzana,fresa,sandia,cereza,granada,jocote,frambuesa,ciruela,uva,mamon,pitahaya,marañon,tomate
+Algo que se desayuna|huevo,frijoles,platano,queso,crema,pan,cafe,leche,cereal,avena,pupusa,tortilla,casamiento,panqueque=hotcake,fruta,yogur,jugo,jamon,salchicha,tostada,aguacate,tamal,waffle
+Un ingrediente de una pizza|queso,tomate,salsa,jamon,pepperoni=peperoni,salami,hongos=champiñones,cebolla,chile,aceituna,piña,carne,pollo,tocino,salchicha,chorizo,oregano,harina,masa,albahaca
+Un postre|pastel,flan,gelatina,helado,arroz con leche,tres leches,pudin,brownie,galleta,quesadilla,semita,torta,cheesecake,mousse,empanada,dulce,nuegados,chilate,torreja,dona,pie,paleta,fresas con crema,chocolate
+Un sabor de helado|vainilla,chocolate,fresa,coco,ron con pasas,limon,mango,cafe,menta,galleta,pistacho,chicle,dulce de leche,caramelo,uva,nance,maracuya,guayaba,mora,nuez,napolitano,zapote,tamarindo,leche
+Una bebida fria|agua,soda=gaseosa,jugo,fresco,horchata,limonada,cerveza,batido=licuado,frozen,te helado,cebada,tamarindo,jamaica,leche,minuta,agua de coco,chan,ensalada,malteada,vino,cafe helado
+Una bebida caliente|cafe,te,chocolate,atol,leche,capuchino,latte,chilate,manzanilla,ponche,mocaccino,expreso,atol de elote,shuco,infusion
+Algo dulce|azucar,miel,chocolate,dulce,caramelo,pastel,helado,galleta,fruta,mermelada,leche condensada,semita,chicle,paleta,gelatina,flan,dona,panela,soda
+Algo salado|sal,papas fritas,churros,queso,mar,sopa,galleta,palomitas=poporopos,tocino,jamon,aceitunas,anchoas,pescado,cacahuate=mani,salsa de soya,consome
+Algo que pica|chile,jalapeño,salsa picante,jengibre,pimienta,wasabi,zancudo,mosquito,pulga,piojo,hormiga,ortiga,curry,chicharron picante,churros,mostaza
+Una comida rapida|hamburguesa,pizza,hot dog,papas fritas,pollo frito,taco,burrito,nachos,sandwich,nuggets,dona,alitas,shawarma,torta,pupusa,empanada
+Una sopa|sopa de res,sopa de pollo,sopa de gallina=gallina india,sopa de frijoles,mariscada,sopa de tortilla,sopa de patas=patas,sopa de verduras,ramen,maruchan,sopa de pescado,sopa de fideos,consome,crema de tomate,pozole,sopa de mondongo=mondongo,sopa marinera,sopa de arroz,sopa de chipilin
+Algo que se come con las manos|pupusa,pizza,hamburguesa,taco,hot dog,papas fritas,pan,pollo frito,galleta,fruta,sandwich,burrito,palomitas,nachos,alitas,mango,dona,elote,empanada,churros
+Algo que hay en el refrigerador|leche,queso,crema,huevo,agua,soda,jugo,carne,pollo,fruta,verdura,mantequilla,yogur,jamon,hielo,salsa,mayonesa,ketchup,helado,cerveza,frijoles,sobras,pastel,pescado
+Algo que se le pone al pan|mantequilla,mermelada,jalea,queso,crema,jamon,frijoles,mayonesa,nutella,miel,mantequilla de mani,aguacate,huevo,carne,pollo,lechuga,tomate,leche condensada,mostaza,ketchup
+Algo que se cocina frito|papa,pollo,huevo,platano,pescado,carne,tocino,empanada,yuca,salchicha,chorizo,queso,frijoles,nuegados,churros,dona,taco,camaron,chicharron
+Algo que se come en el cine|palomitas=poporopos,nachos,soda,dulces,chocolate,hot dog,helado,papas fritas,gomitas,frozen,agua,pizza
+Un lacteo|leche,queso,crema,yogur,mantequilla,requeson,cuajada,quesillo,helado,kefir,suero
+Una carne que se come|res,pollo,cerdo,pescado,pavo,conejo,cordero,iguana,pato,venado,chivo,codorniz,camaron
+Un condimento o salsa|sal,pimienta,ketchup,mayonesa,mostaza,oregano,comino,canela,ajo,consome,achiote,salsa inglesa,salsa de soya,vinagre,curry,laurel,tomillo,chile,salsa picante,relajo,aderezo
+Un grano o semilla que se come|arroz,frijol,maiz,lenteja,garbanzo,trigo,avena,cebada,mani=cacahuate,almendra,nuez,soya,arveja,ajonjoli,chan,quinoa,girasol,maicillo,morro,pistacho
+# CASA
+Algo que hay en una cocina|estufa,refrigerador=refri,microondas,licuadora,olla,sarten,plato,vaso,taza,cuchara,tenedor,cuchillo,mesa,silla,lavaplatos,comal,cafetera,horno,tostadora,batidora,espatula,cucharon,colador,rallador,alacena,esponja,basurero,sal,tabla de picar
+Algo que hay en un baño|inodoro,lavamanos,ducha=regadera,jabon,shampoo=champu,toalla,cepillo de dientes,pasta dental,espejo,papel higienico,peine,desodorante,cortina,basurero,pila,rasuradora,acondicionador,enjuague bucal,esponja,tina
+Algo que hay en un dormitorio|cama,almohada,sabana,colcha=cobija,ropero=closet,mesa de noche,lampara,espejo,colchon,ropa,ventilador,televisor,peluche,cortina,escritorio,silla,reloj,comoda,zapatos,hamaca
+Algo que hay en una sala|sofa=sillon,televisor=tele,mesa,lampara,cuadro,alfombra,cortina,ventilador,florero,planta,control remoto,equipo de sonido,silla,hamaca,reloj,estante,foto,consola
+Un mueble|cama,mesa,silla,sofa=sillon,ropero=closet,armario,escritorio,estante,librera,comoda,banco,mecedora,gabinete,alacena,chinero,cuna,pupitre,mesa de noche,butaca,taburete
+Un electrodomestico|refrigerador=refri,estufa,microondas,licuadora,lavadora,secadora,plancha,ventilador,televisor,tostadora,cafetera,batidora,horno,aspiradora,aire acondicionado,freidora,radio,arrocera,extractor,lavavajillas
+Algo que se enchufa|televisor,refrigerador,licuadora,plancha,ventilador,computadora,cargador,lampara,microondas,lavadora,radio,cafetera,consola,router,secadora de pelo,tostadora,bocina,impresora,laptop,aspiradora
+Algo que se rompe facil|vaso,vidrio,plato,huevo,espejo,foco=bombillo,ventana,celular,pantalla,florero,taza,copa,globo,vejiga,lapiz,papel,galleta,lentes,botella,piñata,burbuja,ceramica
+Algo que siempre se pierde|llaves,control remoto,calcetin,lapicero,lapiz,borrador,celular,cargador,dinero,moneda,audifonos,lentes,peine,gancho de pelo,cartera,sacapuntas,memoria usb,paraguas
+Algo que se usa para limpiar|escoba,trapeador,trapo,esponja,jabon,detergente,lejia,desinfectante,aspiradora,cepillo,pala,toalla,plumero,paste,limpiavidrios,agua,cloro,mascon,franela
+Una herramienta|martillo,destornillador,serrucho,sierra,taladro,alicate=tenaza,llave inglesa,pala,piocha,machete,cuma,azadon,clavo,cinta metrica,lima,lijadora,nivel,cincel,hacha,rastrillo,llave allen,soldador,brocha,escalera,carretilla
+Algo que tiene llave|puerta,carro,candado,casa,moto,caja fuerte,diario,gaveta,maleta,locker,porton,chorro,escritorio,cofre,piano,bicicleta
+Algo que se lava|ropa,plato,carro,manos,pelo,cara,dientes,piso,perro,fruta,verdura,vaso,zapatos,toalla,sabana,ventana,moto,cuerpo,calcetines,ollas
+Algo que da luz|foco=bombillo,sol,lampara,vela,linterna,luna,fuego,fosforo,encendedor,celular,televisor,luciernaga,estrella,candil,semaforo,pantalla,reflector,faro,fogata
+Un utensilio para comer o cocinar|cuchara,tenedor,cuchillo,plato,vaso,taza,olla,sarten,comal,espatula,cucharon,colador,rallador,pinzas,abrelatas,palillos,molinillo,jarro,copa,pana,huacal
+Algo que se conecta al celular|cargador,audifonos,cable usb,bateria portatil,bocina,adaptador,memoria,reloj,microfono,teclado
+# ESCUELA Y TRABAJO
+Un util escolar|lapiz,lapicero,cuaderno,borrador,sacapuntas,regla,tijeras,pegamento=goma,colores,crayola,plumon=marcador,mochila,libro,compas,transportador,escuadra,folder,cartuchera,calculadora,resaltador,corrector,tirro,papel,engrapadora
+Una materia de estudio|matematica,lenguaje,ciencias,sociales,ingles,fisica,quimica,biologia,historia,geografia,educacion fisica,moral,civica,informatica,programacion,arte,musica,filosofia,religion,algebra,calculo,estadistica,literatura,contabilidad,derecho,psicologia
+Una profesion u oficio|medico=doctor,enfermero=enfermera,maestro=profesor,ingeniero,abogado,arquitecto,policia,bombero,carpintero,albañil,mecanico,electricista,fontanero,cocinero=chef,panadero,carnicero,piloto,chofer=motorista,contador,dentista,veterinario,agricultor,pescador,sastre,costurera,barbero,estilista,periodista,programador,diseñador,pintor,cantante,actor,soldado,vendedor,secretaria,psicologo,juez,mesero,jardinero,astronauta,futbolista,fotografo,zapatero,soldador,farmaceutico,cientifico
+Algo que hay en un aula|pizarra,pupitre,silla,escritorio,plumon,borrador,maestro,alumno,mochila,cuaderno,libro,ventilador,ventana,puerta,proyector,cartel,mapa,reloj,basurero,computadora,lapiz,mesa
+Algo que hay en una oficina|computadora,escritorio,silla,telefono,impresora,papel,engrapadora,archivo,lapicero,folder,aire acondicionado,calendario,perforadora,clip,cafetera,monitor,teclado,mouse,fotocopiadora,sello
+Algo que se hace en el recreo|comer,jugar,platicar,correr,descansar,estudiar,futbol,saltar,reir,comprar,beber,escuchar musica,leer,dormir,pelear,cantar
+Una parte de una computadora|teclado,mouse=raton,monitor,pantalla,cpu,procesador,memoria ram=ram,disco duro,ssd,placa madre=tarjeta madre,fuente de poder,ventilador,tarjeta grafica,bocina,camara,microfono,puerto usb,gabinete,bateria,touchpad
+Un medio de comunicacion|television,radio,periodico,internet,revista,telefono,celular,carta,correo,redes sociales,podcast,telegrama,fax,videollamada,cine
+# LUGARES
+Un pais de America|el salvador,guatemala,honduras,nicaragua,costa rica,panama,belice,mexico,estados unidos=eeuu=usa,canada,cuba,republica dominicana,haiti,jamaica,puerto rico,colombia,venezuela,ecuador,peru,bolivia,chile,argentina,uruguay,paraguay,brasil,guyana,surinam,bahamas,barbados,trinidad y tobago,granada,dominica,santa lucia
+Un pais de Europa|españa,francia,italia,alemania,portugal,inglaterra,reino unido,irlanda,escocia,suiza,austria,belgica,holanda=paises bajos,suecia,noruega,finlandia,dinamarca,islandia,polonia,rusia,ucrania,grecia,turquia,rumania,hungria,republica checa,croacia,serbia,bulgaria,eslovaquia,eslovenia,albania,monaco,andorra,malta,luxemburgo,estonia,letonia,lituania,bielorrusia,vaticano
+Un pais de Asia o Africa|china,japon,corea del sur,corea del norte,india,pakistan,tailandia,vietnam,filipinas,indonesia,malasia,singapur,iran,irak,israel,arabia saudita,qatar,afganistan,nepal,mongolia,egipto,marruecos,argelia,tunez,libia,nigeria,kenia,sudafrica,etiopia,ghana,senegal,camerun,angola,tanzania,congo,somalia,sudan,madagascar,siria,libano,jordania,turquia
+Una ciudad famosa|paris,londres,roma,madrid,barcelona,berlin,moscu,tokio,pekin,shanghai,seul,dubai,nueva york,los angeles,miami,washington,chicago,las vegas,san francisco,houston,toronto,mexico,guatemala,san salvador,san jose,bogota,lima,quito,santiago,buenos aires,rio de janeiro,sao paulo,caracas,la habana,venecia,atenas,amsterdam,lisboa,viena,praga,el cairo,estambul,sidney,hong kong,panama,managua,tegucigalpa,cancun,orlando,medellin
+Un lugar para ir de vacaciones|playa,montaña,lago,hotel,parque,rio,volcan,pueblo,cancun,paris,turicentro,piscina,campo,bosque,crucero,isla,disney,miami,hacienda,rancho,mar,el tunco,coatepeque,suchitoto
+Algo que se ve en la playa|arena,mar,ola,sol,concha,cangrejo,palmera,coco,sombrilla,toalla,lancha,pez,gaviota,salvavidas,hamaca,pelicano,roca,tabla de surf,rancho,traje de baño,estrella de mar,pelota,tortuga
+Algo que se ve en un parque|arbol,banca,columpio,resbaladero,niño,perro,paloma,flor,fuente,zacate=grama=cesped,kiosco,ardilla,bicicleta,basurero,farol,estatua,vendedor,subibaja,pelota,sorbetero,pajaro,mariposa
+Algo que hay en un hospital|doctor=medico,enfermera,camilla,cama,jeringa,medicina,ambulancia,paciente,suero,estetoscopio,quirofano,silla de ruedas,venda,mascarilla,bisturi,termometro,guantes,farmacia,aguja,rayos x,gasa,oxigeno
+Algo que se compra en el supermercado|leche,pan,arroz,frijoles,azucar,sal,aceite,huevos,queso,crema,carne,pollo,fruta,verdura,jabon,shampoo,papel higienico,detergente,soda,jugo,cereal,galletas,cafe,pasta dental,harina,pasta,atun,mayonesa,salsa,agua
+Un lugar donde hay que hacer silencio|biblioteca,hospital,iglesia,cine,museo,aula,teatro,funeral,velorio,oficina,juzgado,templo,cementerio,clinica,examen,laboratorio
+Un lugar donde hay mucha gente|mercado,estadio,centro comercial,mall,concierto,bus,iglesia,escuela,universidad,cine,playa,feria,hospital,aeropuerto,parque,supermercado,banco,fiesta,discoteca,terminal,centro,carnaval,metrocentro
+Un tipo de tienda o negocio|panaderia,carniceria,farmacia,ferreteria,libreria,zapateria,supermercado,pupuseria,restaurante,barberia,sala de belleza=salon de belleza,cafeteria,joyeria,floristeria,jugueteria,gasolinera,banco,tienda de ropa,veterinaria,cibercafe,lavanderia,pasteleria,tortilleria,optica,sorbeteria
+Algo que se ve en la calle|carro,bus,moto,semaforo,poste,acera,persona,perro,tienda,basura,arbol,bicicleta,camion,microbus,vendedor,casa,rotulo,tumulo,hoyo,bache,taxi,policia,cable,edificio,paso peatonal
+Un accidente geografico|montaña,volcan,rio,lago,mar,oceano,isla,peninsula,golfo,bahia,cerro,colina,valle,llanura,desierto,selva,cascada,cañon,meseta,cordillera,cueva,playa,acantilado,glaciar,laguna,estero
+# DIVERSION
+Un deporte|futbol,basquetbol=baloncesto,voleibol,beisbol,tenis,natacion,atletismo,boxeo,ciclismo,karate,taekwondo,judo,surf,golf,rugby,hockey,ping pong=tenis de mesa,softbol,ajedrez,gimnasia,lucha,esgrima,patinaje,skate,pesas,halterofilia,esqui,balonmano,badminton,remo,equitacion,futsal,automovilismo,billar,boliche
+Un deporte con pelota|futbol,basquetbol=baloncesto,voleibol,beisbol,tenis,golf,rugby,ping pong=tenis de mesa,softbol,balonmano,futsal,billar,boliche,waterpolo,cricket,futbol americano,squash,hockey,fronton
+Un juego de mesa|ajedrez,damas,monopoly=monopolio,domino,cartas=naipes,uno,loteria,parchis,ludo,escaleras y serpientes,jenga,scrabble,risk,clue,damas chinas,bingo,rompecabezas,memoria,basta
+Un instrumento musical|guitarra,piano,bateria,violin,flauta,trompeta,saxofon,bajo,tambor,marimba,acordeon,ukulele,arpa,clarinete,trombon,tuba,chelo=violonchelo,contrabajo,organo,teclado,maracas,pandereta,triangulo,guiro,bongo,conga,armonica,xilofono,banjo,oboe,timbal,platillos
+Un genero de musica|pop,rock,cumbia,salsa,merengue,bachata,reggaeton,rap,hip hop,balada,ranchera,corrido,banda,jazz,blues,clasica,electronica,metal,punk,reggae,country,vallenato,trap,bolero,tango,kpop,disco,funk,indie,techno
+Un videojuego|minecraft,free fire,fortnite,roblox,fifa,gta,mario bros,mario kart,call of duty,pubg,among us,zelda,pokemon,league of legends,valorant,clash royale,clash of clans,candy crush,sonic,pacman,tetris,halo,god of war,dota,counter strike,mobile legends,brawl stars,subway surfers,geometry dash,mortal kombat,street fighter,resident evil,overwatch,rocket league,terraria
+Una pelicula animada|toy story,shrek,frozen,cars,coco,encanto,moana,buscando a nemo=nemo,up,ratatouille,intensamente,monsters inc,el rey leon,aladdin,mulan,zootopia,madagascar,kung fu panda,la era de hielo,minions,mi villano favorito,los increibles,valiente,enredados,rio,wall e,soul,luca,elemental,dumbo,bambi,pinocho,cenicienta,la sirenita,tarzan,hercules,spirit,megamente,sing,trolls
+Un superheroe|superman,batman,spiderman=hombre araña,iron man,capitan america,thor,hulk,mujer maravilla,flash,aquaman,viuda negra,pantera negra,doctor strange,wolverine,deadpool,linterna verde,antman,capitana marvel,ciclope,tormenta,robin,shazam,cyborg,hawkeye,chapulin colorado,flecha verde
+Un personaje de caricatura|mickey mouse,bob esponja,goku,homero,bart,pikachu,tom,jerry,bugs bunny,pato donald,goofy,scooby doo,dora,peppa pig,naruto,vegeta,patricio,calamardo,winnie pooh,piolin,silvestre,garfield,snoopy,popeye,pedro picapiedra,lisa,mafalda,ben 10,doraemon,shin chan,oggy,pucca,coraje,gumball,finn,jake
+Algo que se hace en una fiesta|bailar,cantar,comer,beber,reir,platicar,jugar,romper piñata,tomar fotos,escuchar musica,partir pastel,aplaudir,brindar,abrazar,felicitar,saltar,karaoke
+Un pasatiempo|leer,dibujar,pintar,cantar,bailar,jugar,cocinar,nadar,correr,caminar,dormir,escuchar musica,ver peliculas,ver television,programar,escribir,coleccionar,pescar,tejer,fotografia,jardineria,videojuegos,ciclismo,futbol
+Algo que se regala en un cumpleaños|juguete,ropa,zapatos,perfume,chocolate,flores,peluche,reloj,celular,dinero,pastel,libro,cartera,joya,collar,anillo,videojuego,taza,tarjeta,pelota,audifonos,bicicleta,camisa,dulces
+Algo que se ve en un circo|payaso,carpa,malabarista,trapecista,mago,acrobata,leon,elefante,domador,equilibrista,globo,monociclo,cañon,tragafuegos,contorsionista,zanquero,publico,pista
+# VARIADO
+Un color|rojo,azul,amarillo,verde,negro,blanco,rosado=rosa,morado=violeta=purpura,anaranjado=naranja,cafe=marron,gris,celeste,turquesa,fucsia,beige,dorado,plateado,lila,vino=corinto,magenta,cian,indigo,coral,crema,salmon,aqua,ocre,caqui
+Una parte del cuerpo|cabeza,pelo=cabello,cara,ojo,nariz,boca,oreja,diente,lengua,cuello,hombro,brazo,codo,mano,dedo,uña,pecho,espalda,estomago,ombligo,cintura,cadera,pierna,rodilla,tobillo,pie,talon,ceja,pestaña,labio,barbilla,frente,mejilla,muñeca,corazon,pulmon,higado,riñon,cerebro,hueso,piel,muslo,pantorrilla
+Un organo o parte interna|corazon,pulmon,higado,riñon,cerebro,estomago,intestino,pancreas,vejiga,bazo,hueso,musculo,vena,arteria,esofago,traquea,apendice,vesicula,nervio,tiroides,utero,diafragma
+Una prenda de vestir|camisa,camiseta,pantalon,short,falda,vestido,blusa,sueter,chaqueta=chumpa,abrigo,calcetin,corbata,saco,traje,pijama,boxer,calzon,brasier,chaleco,sudadera,jeans,uniforme,gorra,sombrero,bufanda,guantes,delantal,overol
+Algo que se usa en los pies|zapato,tenis,sandalia,chancleta,calcetin,bota,tacon,yina,zapatilla,patines,taco,mocasin,pantufla,esquis,aletas,media
+Un accesorio para usar|reloj,collar,anillo,arete,pulsera,gorra,sombrero,lentes,cincho=faja=cinturon,bolso,cartera,mochila,corbata,bufanda,guantes,diadema,cadena,piercing,paraguas,audifonos
+Un medio de transporte|carro,bus,moto,bicicleta,avion,barco,tren,lancha,helicoptero,camion,microbus,taxi,pickup,caballo,patineta,metro,submarino,cohete,canoa,carreta,mototaxi,teleferico,crucero,tranvia,globo aerostatico,scooter,yate,velero,nave espacial
+Algo redondo|pelota,sol,luna,moneda,rueda,llanta,plato,reloj,anillo,naranja,globo,tortilla,pupusa,pizza,cd,boton,canica,tierra,planeta,huevo,dona,tambor,aro,sandia,burbuja,volante,medalla
+Algo de color rojo|sangre,tomate,manzana,fresa,rosa,sandia,corazon,bombero,semaforo,labios,chile,catarina,cereza,fuego,marte,rubi,ladrillo,camion de bomberos,labial,señal de alto
+Algo de color verde|hoja,arbol,zacate=grama=cesped,limon,aguacate,pepino,lechuga,loro,rana,iguana,chile,semaforo,sandia,brocoli,cactus,esmeralda,trebol,planta,güisquil,perico,cocodrilo,pizarra
+Algo que huele bien|perfume,flor,rosa,jabon,cafe,pan,comida,fruta,vainilla,canela,colonia,shampoo,suavizante,incienso,pastel,lluvia,tierra mojada,pizza,chocolate,desodorante,ambientador,limon,vela aromatica
+Algo que huele mal|basura,zorrillo,pies,calcetin,zapato,excremento=popo,orina,sudor,huevo podrido,pescado,drenaje,aguas negras,animal muerto,humo,vomito,axila,pedo,letrina,comida podrida,cebolla,ajo,queso,perro mojado,aliento
+Algo que hace ruido|perro,carro,moto,bocina,alarma,tambor,campana,licuadora,bebe,gallo,televisor,radio,trueno,cohete,avion,camion,pito,reloj,bateria,martillo,taladro,sirena,cuete,ventilador,lavadora
+Algo que esta en el cielo|sol,luna,estrella,nube,avion,pajaro,arcoiris,cometa,planeta,helicoptero,globo,piscucha=barrilete=papalote,satelite,rayo,meteorito,dron,aurora,cohete,lluvia
+Un fenomeno del clima o la naturaleza|lluvia,sol,viento,nieve,granizo,trueno,rayo,relampago,arcoiris,neblina,huracan,tornado,tormenta,sequia,inundacion,terremoto=temblor,erupcion,tsunami,niebla,rocio,frio,calor,nublado,temporal,derrumbe
+Algo que usas cuando llueve|paraguas=sombrilla,capa,impermeable,botas,sueter,chaqueta=chumpa,gorra,bolsa,toalla,abrigo,limpiaparabrisas,canaleta,techo,sombrero
+Una marca de telefono|samsung,apple=iphone,xiaomi,huawei,motorola,nokia,sony,lg,oppo,vivo,realme,honor,tecno,infinix,zte,alcatel,google=pixel,oneplus,blu,asus,blackberry,poco,redmi
+Una marca de carro|toyota,nissan,honda,hyundai,kia,mazda,mitsubishi,ford,chevrolet,volkswagen,suzuki,isuzu,bmw,mercedes benz=mercedes,audi,ferrari,lamborghini,porsche,tesla,jeep,subaru,renault,peugeot,fiat,volvo,lexus,dodge,byd
+Una aplicacion del celular|whatsapp,facebook,instagram,tiktok,youtube,twitter=x,snapchat,telegram,messenger,spotify,netflix,google,gmail,maps,uber,indrive,calculadora,camara,reloj,galeria,discord,pinterest,zoom,meet,teams,capcut,canva,duolingo,chrome,calendario,linkedin,amazon,temu,shein
+Algo que haces antes de dormir|cepillarse,bañarse,rezar=orar,leer,ver televisor,usar el celular,cenar,apagar la luz,ponerse pijama,poner alarma,ir al baño,tomar agua,escuchar musica,lavarse la cara,cerrar la puerta,pensar,cargar el celular
+Algo que haces al despertar|bañarse,cepillarse,desayunar,estirarse,revisar el celular,apagar la alarma,vestirse,peinarse,rezar=orar,tender la cama,lavarse la cara,tomar cafe,ir al baño,bostezar,tomar agua,levantarse,hacer ejercicio
+Algo muy frio|hielo,nieve,helado,paleta,refrigerador,congelador,polo norte,antartida,granizo,invierno,agua helada,minuta,frozen,pinguino,iceberg,soda,cerveza,sorbete,glaciar
+Algo muy caliente|sol,fuego,lava,plancha,estufa,horno,comal,cafe,sopa,agua hirviendo,brasa,desierto,volcan,vapor,aceite,fogata,microondas,asfalto,infierno
+Una emocion o sentimiento|alegria=felicidad,tristeza,enojo,miedo,amor,odio,sorpresa,asco,verguenza=pena,orgullo,envidia,celos,ansiedad,calma,esperanza,nostalgia,culpa,emocion,aburrimiento,gratitud,frustracion,confianza,angustia,ternura,ira,euforia
+Algo que se infla|globo,vejiga,llanta,pelota,flotador,colchon inflable,piscina,salvavidas,bolsa,lancha,castillo inflable,pez globo,pulmon,chicle,airbag,rueda
+Algo que tiene ruedas|carro,moto,bicicleta,bus,camion,patineta,patines,carreta,carretilla,silla de ruedas,maleta,tren,avion,scooter,coche,triciclo,monopatin,microbus,taxi,pickup,silla
+Algo que se abre y se cierra|puerta,ventana,libro,cuaderno,ojo,boca,mano,refrigerador,gaveta,caja,botella,paraguas,zipper=ziper=cremallera,porton,candado,laptop,maleta,cartera,cortina,chorro,tijeras,ropero
+Una celebracion o dia de fiesta|navidad,año nuevo,cumpleaños,boda,semana santa,independencia,dia de la madre,dia del padre,dia del niño,dia de los difuntos,halloween,san valentin=dia del amor,bautizo,quinceaños,graduacion,fiestas agostinas,dia del maestro,dia de la cruz,reyes magos,accion de gracias,baby shower,aniversario
+Un nombre de persona con la letra M|maria,mario,marta,marcos,miguel,manuel,mauricio,melissa,monica,mariana,marlon,mateo,matias,martin,mercedes,milagro,mirna,morena,marisol,magdalena,marcela,margarita,max,melvin,michelle,mayra,marvin,moises,manolo,marina
+Una figura geometrica|circulo,cuadrado,triangulo,rectangulo,rombo,pentagono,hexagono,heptagono,octagono,ovalo,trapecio,paralelogramo,cubo,esfera,cono,cilindro,piramide,estrella,prisma,decagono
+Un material|madera,metal,hierro,plastico,vidrio,papel,carton,tela,cuero,piedra,cemento,ladrillo,barro,oro,plata,cobre,aluminio,acero,goma,hule,ceramica,algodon,lana,arena,bronce
+Un planeta o astro|sol,luna,mercurio,venus,tierra,marte,jupiter,saturno,urano,neptuno,pluton,estrella,cometa,asteroide,meteorito
+Un arbol o planta|mango,maquilishuat,conacaste,ceiba,pino,roble,cedro,caoba,eucalipto,almendro,jocote,limon,naranjo,aguacate,coco,palmera,cafe,maiz,rosa,cactus,sabila,bambu,amate,izote,balsamo,laurel,marañon,girasol,helecho,nim
+Una flor|rosa,girasol,margarita,orquidea,tulipan,clavel,lirio,jazmin,hortensia,violeta,azucena,izote,veranera,cartucho,gardenia,flor de muerto,ave del paraiso,loto,amapola,dalia,geranio,maquilishuat
+# EL SALVADOR
+Una comida tipica de El Salvador|pupusa,yuca frita,yuca,tamal,pasteles,empanada,atol,sopa de gallina,sopa de patas,panes con pavo=pan con chumpe,panes con pollo,quesadilla,semita,nuegados,riguas,casamiento,mariscada,chilate,shuco,enchiladas,platano frito,torreja,elote loco
+Un relleno de pupusa|queso,frijoles,chicharron,revueltas,loroco,ayote,ajo,chipilin,mora,pollo,camaron,jalapeño,jamon,pepperoni,frijol con queso,espinaca,zanahoria,pescado,hongos,tocino,chile
+Un departamento de El Salvador|ahuachapan,santa ana,sonsonate,chalatenango,la libertad,san salvador,cuscatlan,la paz,cabañas,san vicente,usulutan,san miguel,morazan,la union
+Un volcan de El Salvador|izalco,santa ana=ilamatepec,san salvador=quezaltepeque=boqueron,san miguel=chaparrastique,san vicente=chichontepec,conchagua,ilopango,cerro verde,tecapa,usulutan,guazapa,chingo
+Una playa de El Salvador|el tunco,el zonte,costa del sol,el cuco,las flores,el sunzal,la libertad,los cobanos,metalio,barra de santiago,el majahual,san blas,el pimental,punta roca,el espino,las tunas,el tamarindo,acajutla,san diego,mizata,el amatal
+Un lago o laguna de El Salvador|coatepeque,ilopango,güija,suchitlan,cerron grande,alegria,olomega,el jocotal,apastepeque,laguna verde,las ninfas,aramuaca
+Una palabra salvadoreña|cipote=cipota,chero=chera,bicho=bicha,puchica,vaya,chivo,chele,cachimbon,pisto,bayunco,chuco,guaro,chunche,volado,salu,maitro,ruco,paja,cabal,chonga,chuña,chineado,chirajo,yuca
+Una bebida tipica salvadoreña|horchata,cebada,tamarindo,ensalada,atol,chilate,shuco,kolashanpan,fresco de chan,marañon,arrayan,cafe,jamaica,chaparro,atol de elote,chicha
+Un municipio o pueblo salvadoreño para visitar|suchitoto,juayua,ataco=concepcion de ataco,apaneca,nahuizalco,salcoatitan,santa tecla,la palma,perquin,alegria,berlin,panchimalco,izalco,san sebastian,ilobasco,metapan,coatepeque,tamanique,san ignacio,cojutepeque,olocuilta,planes de renderos,nahulingo,santiago de maria
+Un lugar turistico de El Salvador|el boqueron,joya de ceren,tazumal,san andres,cihuatan,puerta del diablo,cerro verde,coatepeque,el tunco,suchitoto,ruta de las flores,el imposible,montecristo,el pital,surf city,parque balboa,cuscatlan,centro historico,biblioteca nacional,catedral,los chorros,atecozol,ichanmichen,amapulapa
+Un personaje de las leyendas salvadoreñas|siguanaba,cipitio,cadejo,carreta bruja=carreta chillona,padre sin cabeza,justo juez de la noche,partideño,tabudo,llorona,descarnada,cuyancua,gritona,mico brujo,managuas
+Un dulce tipico salvadoreño|conserva de coco,leche de burra,dulce de panela,dulce de atado,alboroto,colacion,mazapan,canillita de leche,camote en miel,ayote en miel,torreja,jocote en miel,dulce de nance,zapotillo,huevito de leche,cocada
+Un ingrediente del curtido|repollo,zanahoria,oregano,cebolla,vinagre,chile,sal,remolacha,agua
+Una fruta que se vende en el mercado|mango,jocote,nance,sandia,melon,papaya,piña,guineo=banano=platano,marañon,mamon,zapote,anona,arrayan,paterna,guayaba,naranja,limon,coco,mandarina,manzana,uva,aguacate,tamarindo,carao
+Algo que se ve en una feria patronal|rueda,carrusel=caballitos,dulce,pupusa,cohete,juego,elote,algodon de azucar,banda,desfile,toro,carroza,reina,vendedor,baile,piñata,chicago,carros chocones,tiro al blanco,loteria
+Algo que escuchas en un bus|musica,bocina,cobrador,vendedor,motor,radio,reggaeton,cumbia,timbre,platica,bebe,predicador,freno,pasaje,llanto
+Una ciudad o cabecera de El Salvador|san salvador,santa ana,san miguel,sonsonate,ahuachapan,santa tecla,chalatenango,cojutepeque,zacatecoluca,sensuntepeque,san vicente,usulutan,san francisco gotera,la union,soyapango,mejicanos,apopa,ilopango,metapan,acajutla
+Un rio de El Salvador|lempa,paz,goascoran,torola,sumpul,acelhuate,jiboa,sucio,grande de san miguel,sensunapan
+Un animal que se ve en El Salvador|perro,gato,tacuazin,garrobo,iguana,torogoz,zanate,pijuyo,zopilote,mapache,venado,cusuco=armadillo,ardilla,tortuga,vaca,caballo,gallina,serpiente,sapo,cotuza
+Algo que se come en Semana Santa|torreja,jocote en miel,pescado seco,sopa de pescado,mango,marisco,ayote en miel,dulce,minuta,empanada,arroz con leche
+# VARIADO
+Algo que hay en Navidad|arbol,nacimiento,pesebre,regalo,luces,estrella,santa claus,cohete,cuete,tamal,pan con chumpe,ponche,estrellita,adorno,esfera,guirnalda,cena,villancico
+# VARIADO
+Algo que se ve en un cumpleaños|pastel,vela,piñata,globo,vejiga,regalo,dulce,gorro,payaso,musica,invitado,comida,soda,serpentina,confeti,sorpresa
+Algo que hay en una playa o piscina para flotar|flotador,salvavidas,colchon inflable,llanta,chaleco,tabla,lancha,pelota
+Algo que se ve en una iglesia|altar,cruz,banca,vela,santo,biblia,sacerdote,pastor,campana,flor,coro,pulpito,vitral,imagen,microfono
+Algo que hay en una granja|vaca,cerdo,gallina,caballo,establo,corral,tractor,pasto,maiz,granero,gallo,pato,cerca,agricultor,oveja,cabra,pozo,paja
+Algo que hay en una ferreteria|martillo,clavo,tornillo,pintura,taladro,cemento,tubo,alambre,cable,pala,destornillador,sierra,brocha,candado,lija,pegamento,escalera,cinta metrica
+Algo que hay en una farmacia|medicina,pastilla,jarabe,alcohol,algodon,venda,curita,jeringa,suero,vitamina,pomada,termometro,mascarilla,gel,pañal,acetaminofen
+Algo que hay en una libreria|libro,cuaderno,lapiz,lapicero,papel,folder,borrador,regla,tijeras,pegamento,plumon,mochila,calculadora,cartulina
+Algo que hay en una panaderia|pan,semita,quesadilla,pastel,horno,galleta,harina,dona,salpor,viejita,peperecha,empanada,marquesote,pan frances
+Algo que lleva un policia|pistola,uniforme,placa,esposas,gorra,radio,chaleco,macana,botas,silbato=pito,linterna,libreta
+Algo que usa un medico|estetoscopio,bata,guantes,mascarilla,termometro,jeringa,bisturi,tensiometro,linterna,lentes,receta,gorro
+Algo que hay en una cancha de futbol|porteria,pelota=balon,jugador,arbitro,zacate=grama,red,linea,banderin,gradas,marcador,aficion,entrenador,portero,banca
+Algo que se hace en la playa|nadar,asolearse=broncearse,surfear,caminar,jugar,descansar,comer,pescar,tomar fotos,hacer castillos,bucear,dormir,beber
+Algo que se hace en la escuela|estudiar,leer,escribir,jugar,aprender,dibujar,sumar,exponer,examen,tarea,platicar,comer,pintar,cantar
+Un quehacer de la casa|barrer,trapear,lavar,planchar,cocinar,limpiar,sacudir,tender la cama,botar la basura,regar,ordenar,fregar,lavar platos,coser
+Algo que se hace con las manos|escribir,aplaudir,dibujar,cocinar,saludar,tocar,pintar,coser,tejer,amasar,abrazar,agarrar,contar,señalar,lavar
+Algo que se hace con los pies|caminar,correr,saltar,patear,bailar,pisar,pedalear,nadar,marchar,brincar,trepar
+Un sentido del cuerpo|vista,oido,olfato,gusto,tacto
+Un dia de la semana|lunes,martes,miercoles,jueves,viernes,sabado,domingo
+Un mes del año|enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre=setiembre,octubre,noviembre,diciembre
+Un numero del uno al diez|uno=1,dos=2,tres=3,cuatro=4,cinco=5,seis=6,siete=7,ocho=8,nueve=9,diez=10
+Un continente u oceano|america,europa,asia,africa,oceania,antartida,pacifico,atlantico,indico,artico
+Un idioma|español=castellano,ingles,frances,aleman,italiano,portugues,chino=mandarin,japones,coreano,ruso,arabe,hindi,nahuat,latin,griego,hebreo,holandes,sueco,turco,quechua,maya
+Una moneda del mundo|dolar,euro,peso,quetzal,lempira,cordoba,colon,yen,libra,yuan,real,sol,bolivar,franco,rupia,rublo,won,balboa,bitcoin
+Un familiar|mama=madre,papa=padre,hermano=hermana,abuelo=abuela,tio=tia,primo=prima,sobrino=sobrina,hijo=hija,nieto=nieta,esposo=esposa,cuñado=cuñada,suegro=suegra,yerno,nuera,padrino=madrina,bisabuelo=bisabuela
+Una joya o metal precioso|oro,plata,diamante,anillo,collar,arete,pulsera,perla,rubi,esmeralda,zafiro,platino,cadena,corona,bronce,jade
+Un tipo de vivienda|casa,apartamento,mansion,cabaña,rancho,choza,hotel,castillo,iglu,tienda de campaña,condominio,quinta,casa de campo,meson
+Una parte de un carro|llanta=rueda,motor,puerta,volante=timon,freno,bateria,parabrisas,retrovisor=espejo,asiento,baul,capo,bumper,faro=luz,escape,palanca,radiador,clutch,acelerador,cinturon,placa,bocina
+Una parte de una casa|puerta,ventana,techo,pared,piso,cocina,sala,baño,cuarto=dormitorio,comedor,patio,cochera,jardin,corredor=pasillo,escalera,terraza,balcon,columna
+Una parte de un arbol|raiz,tronco,rama,hoja,flor,fruto=fruta,semilla,corteza,copa,savia
+Un sabor|dulce,salado,acido,amargo,picante,umami,agridulce
+Algo suave|algodon,almohada,peluche,pan,seda,nube,cama,pluma,esponja,lana,gato,colcha,sofa,malvavisco
+Algo pesado|piedra,elefante,carro,camion,plomo,hierro,roca,refrigerador,piano,yunque,cemento,ballena,edificio,pesa
+Algo pegajoso|chicle,miel,pegamento,goma,cinta adhesiva=tirro,dulce,melaza,caramelo,slime,resina,telaraña,mermelada
+Algo filoso o puntiagudo|cuchillo,navaja,machete,tijeras,aguja,espina,clavo,hacha,espada,vidrio,alfiler,lapiz,flecha,cuma,serrucho,anzuelo,colmillo
+Algo que mide|regla,cinta metrica,reloj,bascula=balanza=pesa,termometro,velocimetro,metro,cronometro,transportador,odometro,vaso medidor,contador,barometro,calendario`;
+
+const clean = t => t.toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'ñ')
+  .replace(/[^a-zñ0-9 ]/g, ' ').trim().replace(/^(el|la|los|las|un|una|unos|unas) /, '').replace(/ /g, '').replace(/ñ/g, 'n');
+
+const QUESTIONS = [];
+const ANSWERS = new Map();
+function addQuestion(cat, q, groups) {
+  const index = new Map();
+  groups.forEach(g => g.split('=').forEach(word => index.set(clean(word), clean(g.split('=')[0]))));
+  QUESTIONS.push({ cat, q });
+  ANSWERS.set(q, index);
+}
+const RAW = {};
+let section = '';
+BANK.trim().split('\n').forEach(line => {
+  if (line.startsWith('# ')) return (section = line.slice(2));
+  const [q, list] = line.split('|');
+  RAW[q] = list.split(',');
+  addQuestion(section, q, RAW[q]);
+});
+
+const LETTER_SETS = [
+  ['ANIMALES', 'Un animal', Object.keys(RAW).filter(q => /^(Un animal|Un ave|Un insecto|Un reptil|Una mascota)/.test(q))],
+  ['COMIDA', 'Una fruta o verdura', ['Una fruta', 'Una verdura']],
+  ['COMIDA', 'Una comida o bebida', ['Una comida tipica de El Salvador', 'Una fruta', 'Una verdura', 'Un postre', 'Una comida rapida', 'Una sopa', 'Una bebida fria', 'Una bebida caliente', 'Un lacteo']],
+  ['LUGARES', 'Un país', ['Un pais de America', 'Un pais de Europa', 'Un pais de Asia o Africa']],
+  ['LUGARES', 'Una ciudad', ['Una ciudad famosa']],
+  ['ESCUELA Y TRABAJO', 'Una profesión u oficio', ['Una profesion u oficio']],
+  ['CASA', 'Algo que hay en una casa', ['Algo que hay en una cocina', 'Algo que hay en un baño', 'Algo que hay en un dormitorio', 'Algo que hay en una sala', 'Un mueble', 'Un electrodomestico', 'Una herramienta']],
+  ['VARIADO', 'Una parte del cuerpo', ['Una parte del cuerpo']],
+  ['VARIADO', 'Una prenda o accesorio', ['Una prenda de vestir', 'Algo que se usa en los pies', 'Un accesorio para usar']],
+  ['DIVERSIÓN', 'Un deporte o instrumento musical', ['Un deporte', 'Un instrumento musical']],
+  ['DIVERSIÓN', 'Un deporte', ['Un deporte']],
+  ['VARIADO', 'Un color', ['Un color']],
+  ['VARIADO', 'Un medio de transporte', ['Un medio de transporte']]
+];
+const variants = LETTER_SETS.map(([cat, label, sources]) => {
+  const all = [...new Set(sources.flatMap(q => RAW[q]))];
+  return [...'CPMABSTGLRFEVNDH'].map(letter => {
+    const groups = all.filter(g => clean(g).startsWith(letter.toLowerCase()));
+    return groups.length >= 4 ? [cat, `${label} que empiece con ${letter}`, groups] : null;
+  }).filter(Boolean);
+});
+for (let k = 0; QUESTIONS.length < 300 && variants.some(v => k < v.length); k++)
+  variants.forEach(v => { if (v[k] && QUESTIONS.length < 300) addQuestion(...v[k]); });
+
+const PRETTY = { pais: 'país', America: 'América', Africa: 'África', tipica: 'típica', tipico: 'típico', arbol: 'árbol', util: 'útil', profesion: 'profesión', electrodomestico: 'electrodoméstico', rapida: 'rápida', rapido: 'rápido', fria: 'fría', frio: 'frío', genero: 'género', musica: 'música', pelicula: 'película', superheroe: 'superhéroe', geografico: 'geográfico', geometrica: 'geométrica', telefono: 'teléfono', aplicacion: 'aplicación', organo: 'órgano', comunicacion: 'comunicación', fenomeno: 'fenómeno', emocion: 'emoción', celebracion: 'celebración', volcan: 'volcán', turistico: 'turístico', lacteo: 'lácteo', caparazon: 'caparazón', diversion: 'diversión', facil: 'fácil', esta: 'está', dia: 'día' };
+const pretty = q => q.replace(/[A-Za-z]+/g, w => PRETTY[w] || w);
+
+function findAnswer(question, text) {
+  const index = ANSWERS.get(question);
+  const word = clean(text);
+  if (!index) return word;
+  for (const form of [word, word.replace(/s$/, ''), word.replace(/es$/, '')]) if (index.has(form)) return index.get(form);
+  if (word.length >= 7) for (const [known, main] of index) if (known.length >= 7 && oneTypo(word, known)) return main;
+  return null;
+}
+function oneTypo(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+}
+
+const SKINS = [
+  { name: 'Traje Lunar', color: '#e2e8f0' }, { name: 'Solar', color: '#facc15' }, { name: 'Grieta Cian', color: '#38bdf8' },
+  { name: 'Magma', color: '#ef4444' }, { name: 'Selva', color: '#34d399' }, { name: 'Nebulosa', color: '#c084fc' },
+  { name: 'Corona Dorada', color: '#fde047', locked: true }
+];
+const POWERS = { double: ['⚡ Doble impacto', 'Duplica tus puntos'], shield: ['🛡️ Escudo', 'Repetir no te resta'], sabotage: ['💣 Sabotaje', 'Quita 40 al mejor rival'] };
+const TEAM_NAME = ['Tierra Azul', 'Tierra Roja'];
+
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('inc_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('inc_' + k, JSON.stringify(v)); } catch {} }
+};
+let skin = store.get('skin', 1);
+let missions = store.get('missions', { pts: 0, unique: 0, games: 0 });
+
+let peer = null, isHost = false, myId = '', hostConn = null, game = null, host = null;
+const conns = new Map();
+let deadline = 0, seenBattle = 0, seenFinal = 0, shownRound = 0, timers = [];
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+let audio = null, soundOn = true;
+function tone(freq, dur = .14, type = 'sine', vol = .07, to = null) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(t + dur);
+  } catch {}
+}
+const boom = () => { tone(130, .6, 'sawtooth', .12, 30); tone(70, .8, 'square', .08, 25); };
+
+const myName = () => ($('nick').value.trim() || 'Explorador').slice(0, 14);
+const roomId = code => 'incursion-v3-' + code;
+const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
+
+function makePlayer(id, name, color, team) {
+  return { id, name, color, team, pts: 0, lives: host ? host.cfg.lives : 3, answer: '', pending: false, approved: false, annulled: false, powers: ['double', 'shield', 'sabotage'], power: null, gain: 0, note: '', unique: false };
+}
+const teamCount = t => host.players.filter(p => p.team === t).length;
+const smallerTeam = () => teamCount(0) <= teamCount(1) ? 0 : 1;
+const alive = p => game_mode() === 'teams' || p.lives > 0;
+const game_mode = () => (isHost ? host.cfg.mode : game.cfg.mode);
+const teamScores = players => [0, 1].map(t => players.filter(p => p.team === t).reduce((s, p) => s + p.pts, 0));
+
+function createRoom(tries = 0) {
+  leave();
+  if (typeof Peer === 'undefined') return toast('No cargó la librería P2P. Revisa tu internet.');
+  const code = newCode();
+  toast('Creando sala...');
+  peer = new Peer(roomId(code));
+  peer.on('open', () => {
+    isHost = true; myId = 'host';
+    host = { code, phase: 'room', cfg: { mode: 'teams', rounds: 7, duration: 22000, lives: 3, deck: 'all' }, players: [], round: 0, q: null, used: new Set(), custom: [], battle: null, final: null, history: [], battleId: 0, finalId: 0, deadline: 0 };
+    host.players.push(makePlayer(myId, myName(), SKINS[skin].color, 0));
+    publish();
+  });
+  peer.on('connection', conn => {
+    conn.on('data', d => { conn.seen = Date.now(); onClientData(conn, d); });
+    conn.on('close', () => dropPlayer(conn));
+  });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id' && tries < 3) return createRoom(tries + 1);
+    toast('Problema de conexión: ' + e.type);
+  });
+  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
+}
+
+function joinRoom(code) {
+  code = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!code) return toast('Escribe el código de la sala');
+  leave();
+  if (typeof Peer === 'undefined') return toast('No cargó la librería P2P. Revisa tu internet.');
+  toast('Conectando a la sala ' + code + '...');
+  peer = new Peer();
+  peer.on('open', id => {
+    myId = id;
+    hostConn = peer.connect(roomId(code), { reliable: true });
+    hostConn.on('open', () => hostConn.send({ type: 'join', name: myName(), color: SKINS[skin].color }));
+    hostConn.on('data', d => {
+      if (d.type === 'state') applyState(d.state);
+      else if (d.type === 'full') { leave(); toast('La sala está llena (máximo 10)'); }
+    });
+    hostConn.on('close', () => { leave(); toast('El anfitrión cerró la sala'); });
+  });
+  peer.on('error', e => toast(e.type === 'peer-unavailable' ? 'No existe la sala ' + code : 'Problema de conexión: ' + e.type));
+}
+
+function leave() {
+  if (hostConn) hostConn.removeAllListeners('close');
+  if (peer) peer.destroy();
+  peer = null; hostConn = null; host = null; game = null; isHost = false;
+  conns.clear(); timers.forEach(clearTimeout); timers = [];
+  seenBattle = seenFinal = shownRound = 0;
+  scene.reset();
+  $('roomPill').hidden = true;
+  ['resultOverlay', 'finalOverlay', 'banner'].forEach(i => $(i).classList.remove('open'));
+  show('homeScreen');
+}
+
+setInterval(() => {
+  if (isHost) conns.forEach(c => { if (Date.now() - c.seen > 25000) { dropPlayer(c); c.close(); } });
+  else if (hostConn && hostConn.open) hostConn.send({ type: 'ping' });
+}, 3000);
+addEventListener('pagehide', e => { if (!e.persisted && peer) peer.destroy(); });
+
+function dropPlayer(conn) {
+  if (!host || !conns.has(conn.peer)) return;
+  conns.delete(conn.peer);
+  host.players = host.players.filter(p => p.id !== conn.peer);
+  publish(); checkAllAnswered();
+}
+
+function onClientData(conn, d) {
+  if (!host || !d || typeof d !== 'object') return;
+  if (d.type === 'join') {
+    if (conns.has(conn.peer)) return;
+    if (host.players.length >= 10) { conn.send({ type: 'full' }); return setTimeout(() => conn.close(), 300); }
+    conns.set(conn.peer, conn);
+    const color = /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#38bdf8';
+    host.players.push(makePlayer(conn.peer, String(d.name || 'Amigo').slice(0, 14), color, smallerTeam()));
+    publish();
+  } else if (conns.has(conn.peer)) act(conn.peer, d);
+}
+
+function act(id, d) {
+  const p = host.players.find(x => x.id === id);
+  if (!p) return;
+  if (d.type === 'answer' && host.phase === 'playing' && alive(p) && !p.answer) {
+    const text = String(d.text || '').trim().slice(0, 40);
+    if (!validAnswer(text)) return;
+    const pending = findAnswer(host.q.q, text) === null;
+    if (pending && !d.review) return;
+    p.pending = pending;
+    p.answer = text;
+    p.power = p.powers.includes(d.power) ? d.power : null;
+    if (p.power) p.powers = p.powers.filter(x => x !== p.power);
+    publish(); checkAllAnswered();
+  } else if (d.type === 'switch' && host.phase === 'room' && teamCount(1 - p.team) < 5) {
+    p.team = 1 - p.team; publish();
+  }
+}
+const send = d => { if (isHost) act(myId, d); else if (hostConn && hostConn.open) hostConn.send(d); };
+
+function publish() {
+  if (!host) return;
+  const base = { code: host.code, phase: host.phase, cfg: host.cfg, round: host.round, q: host.q, battle: host.battle, final: host.final, history: host.phase === 'final' ? host.history : [], left: Math.max(0, host.deadline - Date.now()) };
+  const view = id => ({ ...base, players: host.players.map(p => ({ ...p, sent: !!p.answer, answer: host.phase === 'playing' && p.id !== id ? '' : p.answer, power: host.phase === 'playing' && p.id !== id ? null : p.power })) });
+  conns.forEach((c, id) => { if (c.open) c.send({ type: 'state', state: view(id) }); });
+  applyState(view(myId));
+}
+
+function nextQuestion() {
+  if (host.custom.length) return host.custom.shift();
+  const pool = QUESTIONS.filter(x => host.cfg.deck === 'all' || x.cat === 'EL SALVADOR');
+  let free = pool.filter(x => !host.used.has(x.q));
+  if (!free.length) { pool.forEach(x => host.used.delete(x.q)); free = pool; }
+  const q = free[Math.random() * free.length | 0];
+  host.used.add(q.q);
+  return q;
+}
+
+function startMatch() {
+  if (host.cfg.mode === 'teams') {
+    if (!teamCount(0) || !teamCount(1)) return toast('Cada Tierra necesita al menos 1 jugador');
+    if (teamCount(0) > 5 || teamCount(1) > 5) return toast('Máximo 5 por equipo');
+  }
+  host.players.forEach(p => Object.assign(p, makePlayer(p.id, p.name, p.color, p.team)));
+  Object.assign(host, { round: 0, history: [], final: null, battle: null });
+  startRound();
+}
+
+function startRound() {
+  host.round++;
+  host.phase = 'playing';
+  host.q = nextQuestion();
+  host.battle = null;
+  host.players.forEach(p => Object.assign(p, { answer: '', pending: false, approved: false, annulled: false, power: null, gain: 0, note: '', unique: false }));
+  host.deadline = Date.now() + host.cfg.duration;
+  clearTimeout(host.timer);
+  host.timer = setTimeout(resolveRound, host.cfg.duration);
+  timers.push(host.timer);
+  publish();
+}
+
+function validAnswer(t) { return t.length >= 2 && /[a-záéíóúüñ0-9]/i.test(t); }
+function checkAllAnswered() {
+  if (host && host.phase === 'playing' && host.players.filter(alive).every(p => p.answer)) resolveRound();
+}
+
+function resolveRound() {
+  if (!host || host.phase !== 'playing') return;
+  clearTimeout(host.timer);
+  host.before = new Map(host.players.map(p => [p.id, { pts: p.pts, lives: p.lives }]));
+  host.players.forEach(p => p.wasActive = alive(p));
+  const power = scoreRound();
+  host.battle = { id: ++host.battleId, power };
+  host.history.push(historyEntry());
+  host.phase = 'result';
+  publish();
+}
+
+const historyEntry = () => ({ round: host.round, q: host.q.q, entries: host.players.map(p => ({ name: p.name, answer: p.answer || '—', gain: p.gain })) });
+
+function scoreRound() {
+  host.players.forEach(p => Object.assign(p, host.before.get(p.id) || {}, { gain: 0, note: '', unique: false }));
+  const teams = host.cfg.mode === 'teams';
+  const active = host.players.filter(p => p.wasActive);
+  const count = {};
+  const counts = p => p.answer && !p.annulled && (!p.pending || p.approved);
+  const key = p => findAnswer(host.q.q, p.answer) ?? clean(p.answer);
+  active.forEach(p => { if (counts(p)) count[key(p)] = (count[key(p)] || 0) + 1; });
+  const mult = host.round === host.cfg.rounds ? 2 : 1;
+
+  active.forEach(p => {
+    if (!counts(p)) { p.note = !p.answer ? 'Sin respuesta' : p.annulled ? 'Anulada por el anfitrión' : 'No está en la lista: falta que el anfitrión la acepte'; return; }
+    const n = count[key(p)];
+    p.unique = n === 1;
+    p.gain = p.unique || p.power === 'shield' ? 100 : Math.max(20, 100 - 35 * (n - 1));
+    p.note = p.unique ? 'Respuesta única' : `Repetida ${n} veces`;
+    if (p.power === 'double') p.gain *= 2;
+    p.gain *= mult;
+    if (p.power) p.note += ' · ' + POWERS[p.power][0];
+  });
+
+  if (teams) [0, 1].forEach(t => {
+    const squad = active.filter(p => p.team === t);
+    if (squad.length > 1 && squad.every(p => p.unique)) squad.forEach(p => { p.gain += 25; p.note += ' · Ataque sincronizado +25'; });
+  });
+  active.forEach(p => p.pts += p.gain);
+
+  active.filter(p => p.power === 'sabotage').forEach(p => {
+    const rival = active.filter(x => x !== p && (!teams || x.team !== p.team)).sort((a, b) => b.pts - a.pts)[0];
+    if (!rival) return;
+    const hit = Math.min(40, rival.pts);
+    rival.pts -= hit; rival.gain -= hit; rival.note += ` · Saboteado −${hit}`;
+  });
+
+  if (!teams) {
+    const low = Math.min(...active.map(p => p.gain)), high = Math.max(...active.map(p => p.gain));
+    active.forEach(p => {
+      const worst = active.length > 2 && p.gain === low && low < high;
+      if (p.power !== 'shield' && (!counts(p) || !p.unique || worst)) { p.lives--; p.note += ' · −1 vida'; }
+    });
+  }
+
+  return [0, 1].map(t => teams ? active.filter(p => p.team === t).reduce((s, p) => s + p.gain, 0) : 100);
+}
+
+function review(id, change) {
+  if (!host || host.phase !== 'result') return;
+  const p = host.players.find(x => x.id === id);
+  if (!p) return;
+  Object.assign(p, change);
+  scoreRound();
+  host.history[host.history.length - 1] = historyEntry();
+  publish();
+}
+
+function matchOver() {
+  if (host.cfg.mode === 'teams') {
+    const s = teamScores(host.players);
+    if (!teamCount(0) || !teamCount(1)) return true;
+    return host.round >= host.cfg.rounds && s[0] !== s[1];
+  }
+  return host.round >= host.cfg.rounds || (host.players.length > 1 && host.players.filter(alive).length <= 1);
+}
+
+function advance() {
+  if (!host || host.phase !== 'result') return;
+  if (!matchOver()) return startRound();
+  const teams = host.cfg.mode === 'teams';
+  const ranked = [...host.players].sort((a, b) => b.pts - a.pts);
+  const s = teamScores(host.players);
+  let winTeam = null;
+  if (teams) winTeam = !teamCount(1) ? 0 : !teamCount(0) ? 1 : s[0] > s[1] ? 0 : 1;
+  host.final = { id: ++host.finalId, winTeam, champion: ranked[0].id };
+  host.phase = 'final';
+  publish();
+}
+
+let chosenPower = null, rejected = '';
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
+const me = () => game && game.players.find(p => p.id === myId);
+
+function applyState(s) {
+  game = s;
+  deadline = performance.now() + s.left;
+  $('roomPill').hidden = false;
+  $('roomPill').textContent = `Sala ${s.code} · ${s.players.length}/10`;
+  scene.sync(s);
+  if (s.phase === 'room') { closeOverlays(); renderRoom(); show('roomScreen'); }
+  else if (s.phase === 'playing') renderPlaying();
+  else if (s.phase === 'result') {
+    if (s.battle.id !== seenBattle) { seenBattle = s.battle.id; playBattle(s); }
+    else if ($('resultOverlay').classList.contains('open')) renderResult();
+  } else if (s.phase === 'final' && s.final.id !== seenFinal) { seenFinal = s.final.id; playFinal(s); }
+}
+
+function closeOverlays() {
+  timers.forEach(t => { if (!host || t !== host.timer) clearTimeout(t); });
+  ['resultOverlay', 'finalOverlay', 'banner'].forEach(i => $(i).classList.remove('open'));
+}
+
+function playerSlot(p) {
+  return `<div class="slot"><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}${p.id === myId ? ' (tú)' : ''}</div>`;
+}
+
+function renderRoom() {
+  const teams = game.cfg.mode === 'teams';
+  $('bigCode').textContent = game.code;
+  document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === game.cfg.mode); b.disabled = !isHost; });
+  if (teams) {
+    $('lobbyPlayers').innerHTML = '<div class="teams">' + [0, 1].map(t => {
+      const list = game.players.filter(p => p.team === t);
+      return `<div class="team ${t ? 'red' : 'blue'}"><h4>${TEAM_NAME[t]} ${list.length}/5</h4>${list.map(playerSlot).join('')}${'<div class="slot free">Libre</div>'.repeat(Math.max(0, 5 - list.length))}</div>`;
+    }).join('') + '</div>';
+  } else $('lobbyPlayers').innerHTML = '<div class="stack">' + game.players.map(playerSlot).join('') + '</div>';
+  $('btnSwitch').hidden = !teams;
+  $('livesField').hidden = teams;
+  for (const [id, key] of [['cfgRounds', 'rounds'], ['cfgDuration', 'duration'], ['cfgLives', 'lives'], ['cfgDeck', 'deck']]) { $(id).value = game.cfg[key]; $(id).disabled = !isHost; }
+  $('customRow').hidden = !isHost;
+  $('btnStart').disabled = !isHost;
+  $('btnStart').textContent = isHost ? 'INICIAR INCURSIÓN' : 'Esperando al anfitrión...';
+}
+
+function scoreHtml() {
+  if (game.cfg.mode !== 'teams') return '';
+  const s = teamScores(game.players);
+  return `<span class="b">🌍 Azul ${s[0]}</span><span class="r">Roja ${s[1]} 🌎</span>`;
+}
+
+function renderPlaying() {
+  const p = me();
+  if (!p) return;
+  if (shownRound !== game.round + ':' + game.code) {
+    shownRound = game.round + ':' + game.code;
+    closeOverlays(); show('gameScreen');
+    chosenPower = null; $('answer').value = '';
+    tone(320, .2, 'triangle');
+  }
+  const teams = game.cfg.mode === 'teams';
+  const out = !teams && p.lives <= 0;
+  $('hudRound').innerHTML = `Ronda <b>${game.round}</b>/${game.cfg.rounds}${game.round === game.cfg.rounds ? ' · <b>DOOMSDAY ×2</b>' : ''}`;
+  $('hudMe').innerHTML = `Tus pts <b>${p.pts}</b> · ${teams ? TEAM_NAME[p.team] : '♥'.repeat(Math.max(0, p.lives)) || 'Eliminado'}`;
+  $('scorePlay').innerHTML = scoreHtml();
+  $('qCat').textContent = game.q.cat;
+  $('qText').textContent = pretty(game.q.q);
+  const locked = out || p.sent;
+  $('answer').disabled = $('btnSend').disabled = locked;
+  $('answer').placeholder = out ? 'Sin vidas: estás observando' : 'Una respuesta que nadie más diga...';
+  renderPowers(locked);
+  $('chips').innerHTML = game.players.map(x => `<span class="chip ${x.sent ? 'done' : ''}">${x.sent ? '✓' : '…'} ${esc(x.name)}</span>`).join('');
+}
+
+function renderPowers(locked) {
+  const p = me();
+  $('powers').innerHTML = p.powers.map(k => `<button type="button" class="btn grow ${chosenPower === k ? 'on' : ''}" data-power="${k}" title="${POWERS[k][1]}" ${locked ? 'disabled' : ''}>${POWERS[k][0]}<br><small>${POWERS[k][1]}</small></button>`).join('');
+}
+
+function playBattle(s) {
+  closeOverlays();
+  show(null);
+  const [a, b] = s.battle.power;
+  $('bannerTitle').textContent = 'DOOMSDAY';
+  $('bannerSub').textContent = s.cfg.mode === 'teams' ? `Poder de ataque: Azul ${a} · Roja ${b}` : 'Las Tierras entran en guerra';
+  $('banner').classList.add('open');
+  scene.battle(s.battle.power);
+  timers.push(setTimeout(() => {
+    $('banner').classList.remove('open');
+    if (game && game.phase === 'result') { renderResult(); $('resultOverlay').classList.add('open'); countMissions(); }
+  }, 5500));
+}
+
+function renderResult() {
+  $('resultTitle').textContent = `Ronda ${game.round} · ${pretty(game.q.q)}${game.round < game.cfg.rounds ? ` · Faltan ${game.cfg.rounds - game.round} para el choque` : ' · Impacto inminente'}`;
+  $('scoreResult').innerHTML = scoreHtml();
+  const teams = game.cfg.mode === 'teams';
+  $('resultRows').innerHTML = [...game.players].sort((a, b) => b.pts - a.pts).map(p => `
+    <div class="result" style="border-left-color:${teams ? (p.team ? 'var(--red)' : 'var(--blue)') : esc(p.color)}">
+      <div><strong>${esc(p.name)}: ${esc(p.answer || '—')}</strong><small>${esc(p.note)}${teams ? '' : ' · ♥ ' + Math.max(0, p.lives)}</small></div>
+      <div class="pts">${p.gain >= 0 ? '+' : ''}${p.gain}<small>${p.pts} pts</small>${isHost && p.pending && !p.approved ? `<button class="x" data-accept="${esc(p.id)}">Aceptar</button>` : ''}${isHost && p.gain > 0 ? `<button class="x" data-annul="${esc(p.id)}">Anular</button>` : ''}</div>
+    </div>`).join('');
+  const s = teamScores(game.players);
+  const tie = teams && game.round >= game.cfg.rounds && s[0] === s[1];
+  const over = game.round >= game.cfg.rounds || (!teams && game.players.length > 1 && game.players.filter(p => p.lives > 0).length <= 1);
+  $('btnNext').textContent = !isHost ? 'Esperando al anfitrión...' : tie ? 'Muerte súbita' : over ? 'Ver el final' : 'Siguiente ronda';
+  $('btnNext').disabled = !isHost;
+}
+
+function countMissions() {
+  const p = me();
+  if (!p) return;
+  missions.pts += Math.max(0, p.gain);
+  if (p.unique) missions.unique++;
+  store.set('missions', missions);
+}
+const crownUnlocked = () => missions.pts >= 1500 && missions.unique >= 10 && missions.games >= 3;
+
+function playFinal(s) {
+  closeOverlays();
+  show(null);
+  const champ = s.players.find(p => p.id === s.final.champion) || s.players[0];
+  const teams = s.cfg.mode === 'teams';
+  $('bannerTitle').textContent = '¡IMPACTO FINAL!';
+  $('bannerSub').textContent = teams ? `La ${TEAM_NAME[1 - s.final.winTeam]} explota · La ${TEAM_NAME[s.final.winTeam]} sobrevive` : 'Solo hay espacio en la nave para el primer lugar';
+  $('banner').classList.add('open');
+  scene.final(teams ? s.final.winTeam : null, champ);
+  missions.games++; store.set('missions', missions);
+  timers.push(setTimeout(() => {
+    $('banner').classList.remove('open');
+    if (!game || game.phase !== 'final') return;
+    $('winner').textContent = champ.name;
+    $('winnerSub').textContent = `Primer lugar con ${champ.pts} puntos` + (teams ? ` · Gana la ${TEAM_NAME[game.final.winTeam]}` : '');
+    $('finalRows').innerHTML = (teams ? `<div class="scorebar">${scoreHtml()}</div>` : '') + [...game.players].sort((a, b) => b.pts - a.pts).map((p, i) =>
+      `<div class="result" style="border-left-color:${esc(p.color)}"><strong>${i + 1}. ${esc(p.name)}</strong><div class="pts">${p.pts} pts</div></div>`).join('');
+    $('history').innerHTML = game.history.map(h => `<div><b>Ronda ${h.round}: ${esc(pretty(h.q))}</b><br>${h.entries.map(e => `${esc(e.name)}: ${esc(e.answer)} (${e.gain})`).join(' · ')}</div>`).join('');
+    $('btnAgain').textContent = isHost ? 'VOLVER A LA SALA' : 'Esperando al anfitrión...';
+    $('btnAgain').disabled = !isHost;
+    $('finalOverlay').classList.add('open');
+  }, 7500));
+}
+
+const scene = (() => {
+  const cv = $('world'), ctx = cv.getContext('2d');
+  let W, H, R, mode = 'idle', t0 = 0, missiles = [], sparks = [], shake = 0, flash = 0;
+  let near = 0, nearTarget = 0, damage = [0, 0], players = [], gameMode = 'teams', loser = [], champion = null, exploded = false;
+  const stars = Array.from({ length: 180 }, () => [Math.random(), Math.random(), Math.random() * 1.5 + .3, Math.random() * 9]);
+  const resize = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; R = Math.min(W * .17, H * .2); };
+  addEventListener('resize', resize); resize();
+
+  const center = i => {
+    const far = W * .29, gap = far + (R * 1.05 - far) * near;
+    let x = W / 2 + (i ? gap : -gap);
+    if (mode === 'final') {
+      const el = (performance.now() - t0) / 1000;
+      if (el < 3) x += (W / 2 + (i ? R * .35 : -R * .35) - x) * Math.min(1, el / 3) ** 3;
+      else x = W / 2 + (i ? 1 : -1) * Math.min(W * .29, (el - 3) * W * .2);
+    }
+    return { x, y: H * .48 };
+  };
+
+  function burst(x, y, n, speed, colors) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 7, v = Math.random() * speed + 1;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: Math.random() * 6 + 2, life: 1, c: colors[Math.random() * colors.length | 0] });
+    }
+  }
+
+  function earth(i, t) {
+    const { x, y } = center(i), dmg = damage[i];
+    ctx.save(); ctx.translate(x, y + Math.sin(t * 1.5 + i * 3) * 6);
+    const glow = ctx.createRadialGradient(0, 0, R * .8, 0, 0, R * 1.45);
+    glow.addColorStop(0, i ? 'rgba(248,113,113,.5)' : 'rgba(56,189,248,.5)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, R * 1.45, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7);
+    const sea = ctx.createRadialGradient(-R * .35, -R * .35, R * .1, 0, 0, R);
+    sea.addColorStop(0, i ? '#fca5a5' : '#38bdf8'); sea.addColorStop(.55, i ? '#b91c1c' : '#0284c7'); sea.addColorStop(1, i ? '#450a0a' : '#0c4a6e');
+    ctx.fillStyle = sea; ctx.fill(); ctx.clip();
+    const shift = ((t * .06 * (i ? -1 : 1)) % 1) * R * 3;
+    ctx.fillStyle = i ? '#f59e0b' : '#84cc16';
+    for (let k = -2; k <= 2; k++) [[-.5, -.4, .42, .26], [.1, .35, .3, .42], [.65, -.1, .25, .2]].forEach(([px, py, rx, ry]) => {
+      ctx.beginPath(); ctx.ellipse(px * R + shift + k * R * 3, py * R, rx * R, ry * R, .5, 0, 7); ctx.fill();
+    });
+    ctx.strokeStyle = '#fde047'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14; ctx.lineWidth = 2.5;
+    for (let c = 0; c < Math.min(12, Math.round(dmg * 12)); c++) {
+      const a = c * 2.4 + i;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * .15, Math.sin(a) * R * .15);
+      for (let k = 1; k <= 4; k++) ctx.lineTo(Math.cos(a + Math.sin(c * 7 + k) * .35) * R * k * .26, Math.sin(a + Math.sin(c * 5 + k) * .35) * R * k * .26);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function ship(x, y, t) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.moveTo(-10, 22); ctx.lineTo(0, 45 + Math.sin(t * 30) * 12); ctx.lineTo(10, 22); ctx.fill();
+    ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = champion.color; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(19, 22); ctx.lineTo(-19, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.fillText('👑 ' + champion.name, 0, -42);
+    ctx.restore();
+  }
+
+  function orbit(t) {
+    [0, 1].forEach(side => {
+      const list = players.filter((p, i) => gameMode === 'teams' ? p.team === side : i % 2 === side);
+      const c = center(side);
+      list.forEach((p, i) => {
+        const a = i / list.length * Math.PI * 2 + t * .5, x = c.x + Math.cos(a) * R * 1.25, y = c.y + Math.sin(a) * R * 1.25;
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(p.name, x, y - 10);
+      });
+    });
+  }
+
+  function frame(now) {
+    const t = now / 1000, el = (now - t0) / 1000;
+    ctx.save();
+    ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, W, H);
+    if (shake > .3) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= .9; }
+    stars.forEach(([x, y, r, a]) => { ctx.fillStyle = `rgba(255,255,255,${.3 + .5 * Math.abs(Math.sin(t + a))})`; ctx.beginPath(); ctx.arc(x * W, y * H, r, 0, 7); ctx.fill(); });
+
+    if (mode === 'final' && el > 3 && !exploded) {
+      exploded = true; flash = 1; shake = 60; boom(); boom();
+      burst(W / 2, H * .48, 260, 17, ['#fff', '#fef08a', '#f97316', '#ef4444']);
+      loser.forEach(i => { const c = center(i); burst(W / 2, c.y, 150, 13, ['#facc15', '#f97316', '#ef4444', '#fef08a', '#84cc16', '#0284c7']); });
+    }
+    near += (nearTarget - near) * .03;
+    [0, 1].forEach(i => {
+      if (mode === 'final' && loser.includes(i) && exploded) return;
+      if (mode === 'final' && !exploded) { damage[i] = Math.min(1, damage[i] + .012); shake = Math.max(shake, el * 5); }
+      earth(i, t);
+    });
+    if (mode === 'idle') orbit(t);
+
+    for (let k = missiles.length - 1; k >= 0; k--) {
+      const m = missiles[k], p = (el - m.start) / m.dur;
+      if (p < 0) continue;
+      const a = center(m.from), b = center(1 - m.from);
+      const sx = a.x, sy = a.y, ex = b.x + m.ox * R, ey = b.y + m.oy * R;
+      const at = q => ({ x: (1 - q) ** 2 * sx + 2 * (1 - q) * q * (W / 2) + q * q * ex, y: (1 - q) ** 2 * sy + 2 * (1 - q) * q * (H * .48 + m.arc * H) + q * q * ey });
+      if (p >= 1) {
+        burst(ex, ey, 22, 6, ['#facc15', '#f97316', '#fef08a', '#ef4444']);
+        damage[1 - m.from] = Math.min(.95, damage[1 - m.from] + m.hit);
+        shake = Math.min(30, shake + 9); if (k % 2 === 0) boom();
+        missiles.splice(k, 1); continue;
+      }
+      const head = at(p), tail = at(Math.max(0, p - .14));
+      ctx.strokeStyle = m.from ? '#f87171' : '#38bdf8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(head.x, head.y, 5, 0, 7); ctx.fill();
+    }
+
+    for (let k = sparks.length - 1; k >= 0; k--) {
+      const s = sparks[k];
+      s.x += s.vx; s.y += s.vy; s.vx *= .97; s.vy *= .97; s.life -= .014;
+      if (s.life <= 0) { sparks.splice(k, 1); continue; }
+      ctx.globalAlpha = s.life; ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, s.s, s.s); ctx.globalAlpha = 1;
+    }
+
+    if (mode === 'final' && champion && el > 3.3) {
+      const p = Math.min(1, (el - 3.3) / 2.5);
+      ship(W / 2, H * .48 - H * .3 * p, t);
+    }
+    if (flash > .01) { ctx.fillStyle = `rgba(254,249,195,${flash})`; ctx.fillRect(0, 0, W, H); flash *= .9; }
+    ctx.restore();
+    if (game && game.phase === 'playing') {
+      const left = Math.max(0, deadline - now);
+      $('timeBar').style.width = left / game.cfg.duration * 100 + '%';
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  return {
+    reset() { mode = 'idle'; near = nearTarget = 0; damage = [0, 0]; missiles = []; sparks = []; players = []; champion = null; },
+    sync(s) {
+      players = s.players; gameMode = s.cfg.mode;
+      if (s.phase === 'room' || (s.phase === 'playing' && s.round === 1)) { damage = [0, 0]; missiles = []; }
+      if (s.phase === 'room' || s.phase === 'playing') { mode = 'idle'; champion = null; }
+      if (s.phase === 'room') nearTarget = 0;
+      else if (s.phase === 'playing') nearTarget = Math.min(1, (s.round - 1) / s.cfg.rounds);
+      else if (s.phase === 'result') nearTarget = Math.min(1, s.round / s.cfg.rounds);
+    },
+    battle(power) {
+      mode = 'battle'; t0 = performance.now(); missiles = [];
+      const max = Math.max(1, ...power);
+      [0, 1].forEach(from => {
+        const n = power[from] > 0 ? Math.max(2, Math.round(power[from] / max * 9)) : 0;
+        for (let i = 0; i < n; i++) missiles.push({ from, start: .4 + i * .32 + from * .15, dur: 1.5, arc: (i % 2 ? 1 : -1) * (.15 + Math.random() * .25), ox: Math.random() - .5, oy: Math.random() - .5, hit: .15 * power[from] / max / n });
+      });
+      tone(200, 1.2, 'sawtooth', .05, 900);
+    },
+    final(winTeam, champ) {
+      mode = 'final'; t0 = performance.now(); missiles = []; champion = champ; exploded = false;
+      loser = winTeam === null ? [0, 1] : [1 - winTeam];
+      tone(90, 2.8, 'sawtooth', .08, 500);
+    }
+  };
+})();
+
+function modal(title, html) { $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modal').classList.add('open'); }
+
+function skinsModal() {
+  modal('Vestidor', '<div class="skins">' + SKINS.map((s, i) => `<button class="btn ${i === skin ? 'on' : ''}" data-skin="${i}" ${s.locked && !crownUnlocked() ? 'disabled' : ''}><span class="dot" style="display:inline-block;background:${s.color}"></span> ${s.name}${s.locked && !crownUnlocked() ? ' 🔒' : ''}</button>`).join('') + '</div>');
+}
+
+$('nick').value = store.get('nick', '');
+$('nick').oninput = () => store.set('nick', $('nick').value);
+$('btnCreate').onclick = () => createRoom();
+$('btnJoin').onclick = () => joinRoom($('joinCode').value);
+$('btnHome').onclick = () => { if (!peer || confirm('¿Salir de la sala?')) leave(); };
+$('btnClose').onclick = () => $('modal').classList.remove('open');
+$('btnAudio').onclick = () => { soundOn = !soundOn; $('btnAudio').textContent = soundOn ? '🔊' : '🔇'; };
+$('btnRules').onclick = () => modal('Reglas', `
+  <p><b>Respuestas:</b> deben estar en la lista de la pregunta. Si crees que la tuya es correcta, envíala dos veces y el anfitrión decide.</p>
+  <p><b>Puntos:</b> respuesta que nadie repite = 100. Repetida = 65, 30 o 20. Sin respuesta = 0.</p>
+  <p><b>5 vs 5:</b> se suman los puntos de cada Tierra. Si todo un equipo (2 o más) responde distinto, cada uno gana +25. Al final explota la Tierra con menos puntos. Con empate hay muerte súbita.</p>
+  <p><b>Todos contra todos:</b> pierdes una vida si no respondes, si repites o si quedas de último (con 3 o más jugadores).</p>
+  <p><b>Habilidades (una vez por partida):</b> Doble impacto, Escudo y Sabotaje.</p>
+  <p><b>Última ronda:</b> Doomsday, puntos dobles. El primer lugar en puntos escapa en la nave.</p>
+  <p><b>Anfitrión:</b> puede aceptar o anular respuestas. En las preguntas que él agregue vale cualquier respuesta.</p>`);
+$('btnMissions').onclick = () => modal('Misiones', `<p>Puntos: ${Math.min(missions.pts, 1500)}/1500</p><p>Respuestas únicas: ${Math.min(missions.unique, 10)}/10</p><p>Partidas terminadas: ${Math.min(missions.games, 3)}/3</p><p>Completa las tres para desbloquear la <b>Corona Dorada</b>.</p>`);
+$('btnSkins').onclick = skinsModal;
+$('modalBody').onclick = e => { const b = e.target.closest('[data-skin]'); if (!b) return; skin = +b.dataset.skin; store.set('skin', skin); skinsModal(); };
+$('btnCopy').onclick = async () => {
+  const url = new URL(location.href); url.searchParams.set('room', game.code);
+  try { await navigator.clipboard.writeText(url.toString()); toast('Enlace copiado'); }
+  catch { prompt('Copia este enlace:', url.toString()); }
+};
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  host.cfg.mode = b.dataset.mode;
+  if (host.cfg.mode === 'teams') host.players.forEach((p, i) => p.team = i % 2);
+  publish();
+});
+for (const [id, key] of [['cfgRounds', 'rounds'], ['cfgDuration', 'duration'], ['cfgLives', 'lives'], ['cfgDeck', 'deck']]) {
+  $(id).onchange = () => { host.cfg[key] = key === 'deck' ? $(id).value : +$(id).value; if (key === 'lives') host.players.forEach(p => p.lives = host.cfg.lives); publish(); };
+}
+$('btnSwitch').onclick = () => send({ type: 'switch' });
+$('btnAddQ').onclick = () => {
+  const q = $('customQ').value.trim();
+  if (q.length < 5) return toast('Escribe una pregunta más larga');
+  host.custom.push({ cat: 'PERSONALIZADA', q }); $('customQ').value = ''; toast('Pregunta agregada: saldrá en la próxima ronda');
+};
+$('btnStart').onclick = startMatch;
+$('powers').onclick = e => { const b = e.target.closest('[data-power]'); if (!b) return; chosenPower = chosenPower === b.dataset.power ? null : b.dataset.power; renderPowers(false); };
+$('answerForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('answer').value.trim();
+  if (!validAnswer(text)) return toast('Escribe al menos 2 letras');
+  const review = findAnswer(game.q.q, text) === null;
+  if (review && rejected !== game.round + ':' + clean(text)) {
+    rejected = game.round + ':' + clean(text);
+    return toast('No es válida. Prueba otra, o presiona ENVIAR otra vez para que el anfitrión la revise.');
+  }
+  $('answer').disabled = $('btnSend').disabled = true;
+  send({ type: 'answer', text, power: chosenPower, review });
+};
+$('btnNext').onclick = advance;
+$('resultRows').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.annul) review(b.dataset.annul, { annulled: true });
+  if (b.dataset.accept) review(b.dataset.accept, { approved: true });
+};
+$('btnAgain').onclick = () => { host.phase = 'room'; host.final = null; host.players.forEach(p => p.lives = host.cfg.lives); publish(); };
+
+const invited = new URLSearchParams(location.search).get('room');
+if (invited) { $('joinCode').value = invited.toUpperCase(); toast('Escribe tu apodo y presiona UNIRME'); }
+</script>
+</body>
+</html>
