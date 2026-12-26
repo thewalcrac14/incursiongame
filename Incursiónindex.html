@@ -12,9 +12,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
-.topbar{position:fixed;top:12px;left:12px;right:12px;z-index:40;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.topbar{position:fixed;top:12px;left:12px;right:12px;z-index:55;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
 .topbar>*{pointer-events:auto}
-.pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
+.pill{white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700}
 .toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:60;background:#2a2408;border:1px solid var(--gold);color:#fef08a;padding:8px 14px;border-radius:12px;font-size:12px;font-weight:600;max-width:92vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.show{opacity:1}
 .screen{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;padding:66px 14px 20px;overflow-y:auto;gap:14px}
@@ -84,7 +84,8 @@ button:disabled,select:disabled,input:disabled{opacity:.45;cursor:not-allowed}
   <button class="pill" id="btnHome">☰ Salir</button>
   <div class="row">
     <span class="pill" id="roomPill" hidden></span>
-    <button class="pill" id="btnAudio" title="Sonido">🔊</button>
+    <button class="pill" id="btnMusic" title="Música"></button>
+    <button class="pill" id="btnAudio" title="Efectos de sonido">🔊</button>
   </div>
 </header>
 <div class="toast" id="toast"></div>
@@ -688,7 +689,7 @@ function tone(freq, dur = .14, type = 'sine', vol = .07, to = null) {
 const boom = () => { tone(130, .6, 'sawtooth', .12, 30); tone(70, .8, 'square', .08, 25); };
 
 const myName = () => ($('nick').value.trim() || 'Explorador').slice(0, 14);
-const roomId = code => 'incursion-v4-' + code;
+const roomId = code => 'incursion-v5-' + code;
 const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
 
 function makePlayer(id, name, color, team) {
@@ -856,7 +857,7 @@ function resolveRound() {
   host.players.forEach(p => p.wasActive = alive(p));
   const power = scoreRound();
   const stars = host.players.filter(p => p.tier === 3);
-  host.battle = { id: ++host.battleId, power, stars: stars.map(p => ({ name: p.name, team: p.team })) };
+  host.battle = { id: ++host.battleId, power, stars: stars.map(p => ({ id: p.id, name: p.name, team: p.team })) };
   host.history.push(historyEntry());
   host.phase = 'result';
   publish();
@@ -967,6 +968,7 @@ function applyState(s) {
 
 function closeOverlays() {
   timers.forEach(t => { if (!host || t !== host.timer) clearTimeout(t); });
+  music.setIntense(false);
   ['resultOverlay', 'finalOverlay', 'banner'].forEach(i => $(i).classList.remove('open'));
 }
 
@@ -1031,9 +1033,9 @@ function playBattle(s) {
   show(null);
   const [a, b] = s.battle.power;
   $('bannerTitle').textContent = s.battle.stars.length ? '¡EXÓTICA!' : 'DOOMSDAY';
-  $('bannerSub').textContent = (s.battle.stars.length ? `Megamisil de ${s.battle.stars.map(x => x.name).join(', ')} · ` : '') + (s.cfg.mode === 'teams' ? `Azul ${a} vs Roja ${b}` : 'Las Tierras entran en guerra');
+  $('bannerSub').textContent = (s.battle.stars.length ? `Megamisil de ${s.battle.stars.map(x => x.name).join(', ')} · ` : '') + (s.cfg.mode === 'teams' ? `Azul ${a} vs Roja ${b}` : 'Los mundos entran en guerra');
   $('banner').classList.add('open');
-  scene.battle(s.battle.power, s.battle.stars);
+  scene.battle(s.battle.stars);
   if (s.battle.stars.length) [523, 659, 784, 1047].forEach((f, i) => timers.push(setTimeout(() => tone(f, .35, 'triangle', .1), i * 130)));
   timers.push(setTimeout(() => {
     $('banner').classList.remove('open');
@@ -1042,7 +1044,7 @@ function playBattle(s) {
 }
 
 function renderResult() {
-  $('resultTitle').textContent = `Ronda ${game.round} · ${pretty(game.q.q)}${game.round < game.cfg.rounds ? ` · Faltan ${game.cfg.rounds - game.round} para el choque` : ' · Impacto inminente'}`;
+  $('resultTitle').textContent = `Ronda ${game.round} · ${pretty(game.q.q)}${game.round < game.cfg.rounds ? ` · Faltan ${game.cfg.rounds - game.round} para el rayo final` : ' · Rayo final inminente'}`;
   $('scoreResult').innerHTML = scoreHtml();
   const teams = game.cfg.mode === 'teams';
   $('resultRows').innerHTML = [...game.players].sort(ranking).map(p => `
@@ -1071,8 +1073,9 @@ function playFinal(s) {
   show(null);
   const champ = s.players.find(p => p.id === s.final.champion) || s.players[0];
   const teams = s.cfg.mode === 'teams';
-  $('bannerTitle').textContent = '¡IMPACTO FINAL!';
-  $('bannerSub').textContent = teams ? `La ${TEAM_NAME[1 - s.final.winTeam]} explota · La ${TEAM_NAME[s.final.winTeam]} sobrevive` : 'Solo hay espacio en la nave para el primer lugar';
+  $('bannerTitle').textContent = '¡RAYO FINAL!';
+  music.setIntense(true);
+  $('bannerSub').textContent = teams ? `La ${TEAM_NAME[s.final.winTeam]} destruye a la ${TEAM_NAME[1 - s.final.winTeam]}` : `Solo sobrevive el mundo de ${champ.name}`;
   $('banner').classList.add('open');
   scene.final(teams ? s.final.winTeam : null, champ);
   missions.games++; store.set('missions', missions);
@@ -1087,169 +1090,369 @@ function playFinal(s) {
     $('btnAgain').textContent = isHost ? 'VOLVER A LA SALA' : 'Esperando al anfitrión...';
     $('btnAgain').disabled = !isHost;
     $('finalOverlay').classList.add('open');
-  }, 7500));
+  }, 8000));
 }
 
 const scene = (() => {
   const cv = $('world'), ctx = cv.getContext('2d');
-  let W, H, R, mode = 'idle', t0 = 0, missiles = [], sparks = [], shake = 0, flash = 0;
-  let near = 0, nearTarget = 0, damage = [0, 0], players = [], gameMode = 'teams', loser = [], champion = null, exploded = false;
-  const stars = Array.from({ length: 180 }, () => [Math.random(), Math.random(), Math.random() * 1.5 + .3, Math.random() * 9]);
-  const resize = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; R = Math.min(W * .17, H * .2); };
+  let W, H, mode = 'idle', t0 = 0, last = 0, shake = 0, flash = 0;
+  let worlds = [], missiles = [], sparks = [], rings = [], players = [], gameMode = 'teams';
+  let champion = null, winnerKey = null, exploded = false, shipFrom = null;
+  const stars = Array.from({ length: 220 }, () => [Math.random(), Math.random(), Math.random() * 1.5 + .3, Math.random() * 9]);
+  const resize = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
   addEventListener('resize', resize); resize();
 
-  const center = i => {
-    const far = W * .29, gap = far + (R * 1.05 - far) * near;
-    let x = W / 2 + (i ? gap : -gap);
-    if (mode === 'final') {
-      const el = (performance.now() - t0) / 1000;
-      if (el < 3) x += (W / 2 + (i ? R * .35 : -R * .35) - x) * Math.min(1, el / 3) ** 3;
-      else x = W / 2 + (i ? 1 : -1) * Math.min(W * .29, (el - 3) * W * .2);
+  const THEMES = [
+    { sea: ['#5ecbff', '#0b6fb8', '#062a4f'], land: ['#4ade80', '#15803d', '#a3a35a'], glow: '56,189,248', clouds: .8, caps: 1, moon: 1 },
+    { sea: ['#ff9a76', '#b3261e', '#3b0707'], land: ['#f59e0b', '#7c2d12', '#ea580c'], glow: '248,113,113', clouds: .25, lights: '#ffe08a', moon: 1 },
+    { sea: ['#e0f7ff', '#7cc4e8', '#1e4b73'], land: ['#ffffff', '#cfefff', '#a5d8f3'], glow: '186,230,253', clouds: .5, caps: 1 },
+    { sea: ['#fde3a7', '#d29a4c', '#5a3815'], land: ['#b9772f', '#8a5424', '#e7bd72'], glow: '251,191,36', clouds: .15, ring: '#d9b26f' },
+    { sea: ['#5eead4', '#0f766e', '#052e2b'], land: ['#65a30d', '#14532d', '#84cc16'], glow: '52,211,153', clouds: .7 },
+    { sea: ['#fbd5b5', '#c2703d', '#4a2512'], bands: ['#fde9c9', '#b45309', '#e8a15c', '#7c3f1d', '#f5cfa0'], glow: '253,186,116', ring: '#f5d7a8' },
+    { sea: ['#e9d5ff', '#7e22ce', '#2e0a52'], land: ['#c084fc', '#f0abfc', '#581c87'], glow: '192,132,252', facets: 1, ring: '#d8b4fe' },
+    { sea: ['#475569', '#111827', '#020617'], land: ['#1f2937', '#334155', '#0f172a'], glow: '34,211,238', grid: '#22d3ee', lights: '#67e8f9' },
+    { sea: ['#d9f99d', '#4d7c0f', '#1a2e05'], land: ['#a3e635', '#3f2a56', '#713f9a'], glow: '163,230,53', clouds: .5, moon: 1 },
+    { sea: ['#93c5fd', '#1d4ed8', '#0b1a55'], land: ['#fde68a', '#22c55e', '#f9a8d4'], glow: '96,165,250', clouds: .9, small: 1, moon: 1 }
+  ];
+  const cache = [];
+  function texture(n) {
+    if (cache[n]) return cache[n];
+    const th = THEMES[n], tw = 768, h = 384;
+    let seed = n * 977 + 13;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const make = () => { const c = document.createElement('canvas'); c.width = tw; c.height = h; return [c, c.getContext('2d')]; };
+    const [land, g] = make(), [sky, k] = make();
+    const wrap = (x, fn) => [-tw, 0, tw].forEach(o => fn(x + o));
+    const blob = (c, x, y, rx, ry, color) => {
+      const pts = Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 7 * .8976, m = .6 + rnd() * .6; return [Math.cos(a) * rx * m, Math.sin(a) * ry * m]; });
+      c.fillStyle = color;
+      wrap(x, ox => { c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(ox + px, y + py) : c.moveTo(ox + px, y + py)); c.closePath(); c.fill(); });
+    };
+    if (th.bands) for (let y = 0; y < h;) { const b = 10 + rnd() * 34; g.fillStyle = th.bands[rnd() * th.bands.length | 0]; g.fillRect(0, y, tw, b); y += b; }
+    if (th.bands) for (let i = 0; i < 9; i++) blob(g, rnd() * tw, rnd() * h, 26 + rnd() * 40, 8 + rnd() * 10, th.bands[i % 5]);
+    if (th.land) for (let i = 0; i < (th.small ? 34 : 11); i++) {
+      const x = rnd() * tw, y = 45 + rnd() * (h - 90), rx = (th.small ? 14 : 45) + rnd() * (th.small ? 18 : 65), ry = rx * (.5 + rnd() * .5);
+      blob(g, x, y, rx, ry, th.land[0]);
+      for (let j = 0; j < 4; j++) blob(g, x + (rnd() - .5) * rx, y + (rnd() - .5) * ry, rx * .35, ry * .3, th.land[1 + j % 2]);
     }
-    return { x, y: H * .48 };
-  };
+    if (th.facets) for (let i = 0; i < 70; i++) {
+      const x = rnd() * tw, y = rnd() * h;
+      g.fillStyle = `rgba(255,255,255,${.06 + rnd() * .22})`;
+      wrap(x, ox => { g.beginPath(); g.moveTo(ox, y - 30); g.lineTo(ox + 18, y); g.lineTo(ox, y + 30); g.lineTo(ox - 18, y); g.fill(); });
+    }
+    if (th.grid) { g.strokeStyle = th.grid; g.globalAlpha = .45; g.lineWidth = 2; for (let x = 0; x < tw; x += 48) g.strokeRect(x, -2, 48, h + 4); for (let y = 24; y < h; y += 48) g.strokeRect(-2, y, tw + 4, 48); g.globalAlpha = 1; }
+    if (th.caps) { for (let x = 0; x < tw; x += 40) { blob(g, x, 4, 48, 26, '#f1fbff'); blob(g, x, h - 4, 48, 26, '#f1fbff'); } }
+    if (th.lights) { g.fillStyle = th.lights; for (let i = 0; i < 260; i++) g.fillRect(rnd() * tw, 40 + rnd() * (h - 80), 2.5, 2.5); }
+    for (let i = 0; i < (th.clouds || 0) * 45; i++) blob(k, rnd() * tw, rnd() * h, 22 + rnd() * 55, 5 + rnd() * 11, 'rgba(255,255,255,.34)');
+    return (cache[n] = { land, sky });
+  }
+
+  function layout() {
+    const R = Math.min(W * .17, H * .2);
+    if (gameMode === 'teams' || worlds.length < 2) {
+      worlds.forEach((w, i) => { w.x = W * (i ? .77 : .23); w.y = H * .47; w.r = R; });
+      return;
+    }
+    const n = worlds.length, rx = W * .38, ry = H * .27;
+    const space = n === 2 ? W * .5 : Math.PI * (rx + ry) / n;
+    worlds.forEach((w, i) => {
+      const a = Math.PI + i / n * Math.PI * 2;
+      w.x = W / 2 + Math.cos(a) * rx; w.y = H * .45 + Math.sin(a) * ry; w.r = Math.min(R * .85, space / 2.7);
+    });
+  }
 
   function burst(x, y, n, speed, colors) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 7, v = Math.random() * speed + 1;
-      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: Math.random() * 6 + 2, life: 1, c: colors[Math.random() * colors.length | 0] });
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: Math.random() * 7 + 2, life: 1, c: colors[Math.random() * colors.length | 0] });
     }
   }
+  const circle = (x, y, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  const radial = (x, y, r0, r1, stops, x0 = x, y0 = y) => { const g = ctx.createRadialGradient(x0, y0, r0, x, y, r1); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g; };
 
-  function earth(i, t) {
-    const { x, y } = center(i), dmg = damage[i];
-    ctx.save(); ctx.translate(x, y + Math.sin(t * 1.5 + i * 3) * 6);
-    const glow = ctx.createRadialGradient(0, 0, R * .8, 0, 0, R * 1.45);
-    glow.addColorStop(0, i ? 'rgba(248,113,113,.5)' : 'rgba(56,189,248,.5)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, R * 1.45, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7);
-    const sea = ctx.createRadialGradient(-R * .35, -R * .35, R * .1, 0, 0, R);
-    sea.addColorStop(0, i ? '#fca5a5' : '#38bdf8'); sea.addColorStop(.55, i ? '#b91c1c' : '#0284c7'); sea.addColorStop(1, i ? '#450a0a' : '#0c4a6e');
-    ctx.fillStyle = sea; ctx.fill(); ctx.clip();
-    const shift = ((t * .06 * (i ? -1 : 1)) % 1) * R * 3;
-    ctx.fillStyle = i ? '#f59e0b' : '#84cc16';
-    for (let k = -2; k <= 2; k++) [[-.5, -.4, .42, .26], [.1, .35, .3, .42], [.65, -.1, .25, .2]].forEach(([px, py, rx, ry]) => {
-      ctx.beginPath(); ctx.ellipse(px * R + shift + k * R * 3, py * R, rx * R, ry * R, .5, 0, 7); ctx.fill();
+  function planetRing(w, th, front) {
+    ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(-.35); ctx.strokeStyle = th.ring;
+    [[1.45, .14, .8], [1.68, .07, .5]].forEach(([s, lw, a]) => {
+      ctx.globalAlpha = a; ctx.lineWidth = w.r * lw; ctx.beginPath(); ctx.ellipse(0, 0, w.r * s, w.r * s * .3, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); ctx.stroke();
     });
-    ctx.strokeStyle = '#fde047'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14; ctx.lineWidth = 2.5;
-    for (let c = 0; c < Math.min(12, Math.round(dmg * 12)); c++) {
-      const a = c * 2.4 + i;
-      ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * .15, Math.sin(a) * R * .15);
-      for (let k = 1; k <= 4; k++) ctx.lineTo(Math.cos(a + Math.sin(c * 7 + k) * .35) * R * k * .26, Math.sin(a + Math.sin(c * 5 + k) * .35) * R * k * .26);
-      ctx.stroke();
-    }
     ctx.restore();
   }
 
-  function ship(x, y, t) {
-    ctx.save(); ctx.translate(x, y);
-    ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.moveTo(-10, 22); ctx.lineTo(0, 45 + Math.sin(t * 30) * 12); ctx.lineTo(10, 22); ctx.fill();
+  function drawWorld(w, t) {
+    const th = THEMES[w.theme], tex = texture(w.theme), { x, y, r } = w;
+    const moonA = t * .5 + w.theme, mx = x + Math.cos(moonA) * r * 1.55, my = y + Math.sin(moonA) * r * .55;
+    const moon = () => { circle(mx, my, r * .14, radial(mx, my, 0, r * .14, ['#f1f5f9', '#64748b'], mx - r * .05, my - r * .05)); };
+    if (th.moon && Math.sin(moonA) < 0) moon();
+    circle(x, y, r * 1.4, radial(x, y, r * .85, r * 1.4, [`rgba(${th.glow},.55)`, `rgba(${th.glow},0)`]));
+    if (th.ring) planetRing(w, th, false);
+    ctx.save(); circle(x, y, r, radial(x, y, r * .05, r, th.sea, x - r * .4, y - r * .4)); ctx.clip();
+    ctx.globalAlpha = th.bands ? .9 : 1;
+    const span = r * 4;
+    [[tex.land, .045], [tex.sky, .085]].forEach(([img, speed]) => {
+      const off = ((t * speed + w.theme * .13) % 1) * span;
+      for (let k = -1; k <= 1; k++) ctx.drawImage(img, x - r - off + k * span, y - r, span + 1, r * 2);
+    });
+    ctx.globalAlpha = 1;
+    circle(x, y, r, radial(x, y, r * .5, r * 1.45, ['rgba(0,0,10,0)', 'rgba(0,0,10,.2)', 'rgba(0,0,10,.88)'], x - r * .45, y - r * .45));
+    circle(x - r * .4, y - r * .45, r * .55, radial(x - r * .4, y - r * .45, 0, r * .55, ['rgba(255,255,255,.35)', 'rgba(255,255,255,0)']));
+    if (w.damage > 0) {
+      ctx.strokeStyle = '#fde047'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14; ctx.lineWidth = Math.max(1.5, r * .022);
+      for (let c = 0; c < Math.min(12, Math.round(w.damage * 12)); c++) {
+        const a = c * 2.4 + w.theme;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * .12, y + Math.sin(a) * r * .12);
+        for (let k = 1; k <= 4; k++) ctx.lineTo(x + Math.cos(a + Math.sin(c * 7 + k) * .35) * r * k * .26, y + Math.sin(a + Math.sin(c * 5 + k) * .35) * r * k * .26);
+        ctx.stroke();
+      }
+    }
+    if (w.off) circle(x, y, r, 'rgba(8,8,14,.6)');
+    ctx.restore();
+    ctx.strokeStyle = w.color; ctx.globalAlpha = .7; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    if (th.ring) planetRing(w, th, true);
+    if (th.moon && Math.sin(moonA) >= 0) moon();
+  }
+
+  function labels(t) {
+    ctx.textAlign = 'center';
+    if (gameMode === 'ffa') return worlds.forEach(w => {
+      if (w.dead) return;
+      ctx.fillStyle = w.off ? '#94a3b8' : '#fff'; ctx.font = 'bold 12px system-ui';
+      ctx.fillText(`${w.off ? '💀 ' : ''}${w.name}`, w.x, w.y + w.r + 17);
+    });
+    worlds.forEach(w => {
+      if (w.dead) return;
+      const list = players.filter(p => p.team === w.key);
+      list.forEach((p, i) => {
+        const a = i / list.length * Math.PI * 2 + t * .5, x = w.x + Math.cos(a) * w.r * 1.3, y = w.y + Math.sin(a) * w.r * 1.3;
+        circle(x, y, 6, p.color); ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.fillText(p.name, x, y - 10);
+      });
+    });
+  }
+
+  function beam(a, b, k, t, thin) {
+    const len = Math.min(1, k * 2.5), ex = a.x + (b.x - a.x) * len, ey = a.y + (b.y - a.y) * len;
+    const fade = k > .8 ? Math.max(0, (1 - k) * 5) : 1, pulse = 1 + Math.sin(t * 50) * .15;
+    ctx.save(); ctx.lineCap = 'round'; if (thin === 1) ctx.globalCompositeOperation = 'lighter';
+    [[.85, `rgba(${THEMES[a.theme].glow},.25)`], [.5, `rgba(${THEMES[a.theme].glow},.7)`], [.28, '#fde047'], [.13, '#ffffff']].forEach(([s, color]) => {
+      ctx.strokeStyle = color; ctx.lineWidth = a.r * s * pulse * fade * thin;
+      if (fade > 0) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, ey); ctx.stroke(); }
+    });
+    const dx = ex - a.x, dy = ey - a.y, d = Math.hypot(dx, dy) || 1;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.beginPath(); ctx.moveTo(a.x, a.y);
+      for (let i = 1; i <= 14; i++) { const off = Math.sin(i * 2.1 + t * 30 * s) * a.r * .4 * fade; ctx.lineTo(a.x + dx * i / 14 - dy / d * off, a.y + dy * i / 14 + dx / d * off); }
+      ctx.stroke();
+    }
+    circle(a.x, a.y, a.r * .5 * fade * pulse, radial(a.x, a.y, 0, a.r * .5 * fade * pulse + 1, ['#ffffff', 'rgba(253,224,71,0)']));
+    ctx.restore();
+  }
+
+  function ship(x, y, s, t) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.moveTo(-10, 22); ctx.lineTo(0, 48 + Math.sin(t * 30) * 12); ctx.lineTo(10, 22); ctx.fill();
     ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = champion.color; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(19, 22); ctx.lineTo(-19, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    circle(0, 0, 6, '#38bdf8');
     ctx.fillStyle = '#fde047'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.fillText('👑 ' + champion.name, 0, -42);
     ctx.restore();
   }
 
-  function orbit(t) {
-    [0, 1].forEach(side => {
-      const list = players.filter((p, i) => gameMode === 'teams' ? p.team === side : i % 2 === side);
-      const c = center(side);
-      list.forEach((p, i) => {
-        const a = i / list.length * Math.PI * 2 + t * .5, x = c.x + Math.cos(a) * R * 1.25, y = c.y + Math.sin(a) * R * 1.25;
-        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(p.name, x, y - 10);
+  function cinematic(el, t, dt) {
+    const win = worlds.find(w => w.key === winnerKey);
+    if (!win) return;
+    const losers = worlds.filter(w => w !== win);
+    if (el < 2.6) {
+      const c = el / 2.6, gr = win.r * (.25 + c * .8);
+      circle(win.x, win.y, gr, radial(win.x, win.y, 0, gr, ['#ffffff', 'rgba(253,224,71,.75)', 'rgba(253,224,71,0)']));
+      for (let i = 0; i < 30; i++) {
+        const a = i * 2.1, d = win.r * (2.4 - (((t * 1.6 + i * .137) % 1) * 2.1));
+        circle(win.x + Math.cos(a) * d, win.y + Math.sin(a) * d, 2 + c * 2, '#fef08a');
+      }
+      shake = Math.max(shake, c * 9);
+    } else if (el < 5) {
+      losers.forEach(l => { if (!exploded || el < 4.4) beam(win, l, (el - 2.6) / 2.4, t, losers.length > 2 ? .45 : 1); });
+      if (!exploded) { shake = Math.max(shake, 16); losers.forEach(l => l.damage = Math.min(1, l.damage + dt)); }
+    }
+    if (el > 3.6 && !exploded) {
+      exploded = true; flash = .6; shake = 55; boom(); boom();
+      losers.forEach(l => {
+        l.dead = true;
+        burst(l.x, l.y, Math.max(50, 240 / losers.length), 14, ['#fff', '#fef08a', '#f97316', '#ef4444', `rgb(${THEMES[l.theme].glow})`]);
+        rings.push({ x: l.x, y: l.y, r: l.r, life: 1 });
       });
-    });
+    }
+    const start = shipFrom && shipFrom !== win ? 2.2 : 4.4;
+    if (champion && el > start) {
+      const p = Math.min(1, (el - start) / 3), from = shipFrom || win;
+      const x = from.x + (W / 2 - from.x) * Math.min(1, p * 1.6);
+      ship(x, from.y - (from.y + 90) * p * p, .5 + Math.min(1, p * 3) * .6, t);
+    }
   }
 
   function frame(now) {
-    const t = now / 1000, el = (now - t0) / 1000;
+    const t = now / 1000, el = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000 || .016);
+    last = now;
+    layout();
     ctx.save();
     ctx.fillStyle = '#05070c'; ctx.fillRect(0, 0, W, H);
+    [['88,28,135', .2, .25], ['12,74,110', .8, .7], ['127,29,29', .75, .15]].forEach(([c, nx, ny]) => { ctx.fillStyle = radial(W * nx, H * ny, 0, Math.max(W, H) * .45, [`rgba(${c},.28)`, `rgba(${c},0)`]); ctx.fillRect(0, 0, W, H); });
     if (shake > .3) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= .9; }
-    stars.forEach(([x, y, r, a]) => { ctx.fillStyle = `rgba(255,255,255,${.3 + .5 * Math.abs(Math.sin(t + a))})`; ctx.beginPath(); ctx.arc(x * W, y * H, r, 0, 7); ctx.fill(); });
+    stars.forEach(([x, y, r, a]) => circle(x * W, y * H, r, `rgba(255,255,255,${.3 + .5 * Math.abs(Math.sin(t + a))})`));
 
-    if (mode === 'final' && el > 3 && !exploded) {
-      exploded = true; flash = 1; shake = 60; boom(); boom();
-      burst(W / 2, H * .48, 260, 17, ['#fff', '#fef08a', '#f97316', '#ef4444']);
-      loser.forEach(i => { const c = center(i); burst(W / 2, c.y, 150, 13, ['#facc15', '#f97316', '#ef4444', '#fef08a', '#84cc16', '#0284c7']); });
-    }
-    near += (nearTarget - near) * .03;
-    [0, 1].forEach(i => {
-      if (mode === 'final' && loser.includes(i) && exploded) return;
-      if (mode === 'final' && !exploded) { damage[i] = Math.min(1, damage[i] + .012); shake = Math.max(shake, el * 5); }
-      earth(i, t);
-    });
-    if (mode === 'idle') orbit(t);
-
-    for (let k = missiles.length - 1; k >= 0; k--) {
-      const m = missiles[k], p = (el - m.start) / m.dur;
-      if (p < 0) continue;
-      const a = center(m.from), b = center(1 - m.from);
-      const sx = a.x, sy = a.y, ex = b.x + m.ox * R, ey = b.y + m.oy * R;
-      const at = q => ({ x: (1 - q) ** 2 * sx + 2 * (1 - q) * q * (W / 2) + q * q * ex, y: (1 - q) ** 2 * sy + 2 * (1 - q) * q * (H * .48 + m.arc * H) + q * q * ey });
-      if (p >= 1) {
-        burst(ex, ey, m.big ? 110 : 22, m.big ? 12 : 6, ['#facc15', '#f97316', '#fef08a', '#ef4444']);
-        if (m.big) { flash = .5; shake = 40; boom(); }
-        damage[1 - m.from] = Math.min(.95, damage[1 - m.from] + m.hit);
-        shake = Math.min(30, shake + 9); if (k % 2 === 0) boom();
-        missiles.splice(k, 1); continue;
+    worlds.forEach(w => {
+      if (!w.dead) return drawWorld(w, t);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.3 + t * .15, d = w.r * (.3 + (i % 4) * .28);
+        circle(w.x + Math.cos(a) * d, w.y + Math.sin(a) * d * .7, w.r * (.04 + (i % 3) * .025), '#57534e');
       }
-      const head = at(p), tail = at(Math.max(0, p - .14));
-      ctx.strokeStyle = m.big ? '#fde047' : m.from ? '#f87171' : '#38bdf8'; ctx.lineWidth = m.big ? 12 : 4; ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(head.x, head.y, m.big ? 13 : 5, 0, 7); ctx.fill();
+    });
+    if (mode === 'idle') labels(t);
+
+    for (let i = missiles.length - 1; i >= 0; i--) {
+      const m = missiles[i], p = (el - m.start) / m.dur;
+      if (p < 0) continue;
+      const a = m.from, b = m.to, ex = b.x + m.ox * b.r, ey = b.y + m.oy * b.r;
+      const mx = (a.x + ex) / 2, my = (a.y + ey) / 2 + m.arc * Math.min(W, H) * .5;
+      const at = q => ({ x: (1 - q) ** 2 * a.x + 2 * (1 - q) * q * mx + q * q * ex, y: (1 - q) ** 2 * a.y + 2 * (1 - q) * q * my + q * q * ey });
+      if (p >= 1) {
+        burst(ex, ey, m.big ? 110 : 20, m.big ? 12 : 5, ['#facc15', '#f97316', '#fef08a', '#ef4444']);
+        rings.push({ x: ex, y: ey, r: 5, life: m.big ? 1 : .5 });
+        b.damage = Math.min(.9, b.damage + m.hit);
+        shake = Math.min(30, shake + 8); if (m.big) { flash = .5; shake = 40; boom(); } else if (i % 3 === 0) boom();
+        missiles.splice(i, 1); continue;
+      }
+      const head = at(p), tail = at(Math.max(0, p - .16));
+      ctx.strokeStyle = m.big ? '#fde047' : `rgb(${THEMES[a.theme].glow})`; ctx.lineWidth = m.big ? 12 : 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
+      circle(head.x, head.y, m.big ? 13 : 5, '#fff');
     }
 
-    for (let k = sparks.length - 1; k >= 0; k--) {
-      const s = sparks[k];
-      s.x += s.vx; s.y += s.vy; s.vx *= .97; s.vy *= .97; s.life -= .014;
-      if (s.life <= 0) { sparks.splice(k, 1); continue; }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const g = rings[i]; g.r += 7; g.life -= .02;
+      if (g.life <= 0) { rings.splice(i, 1); continue; }
+      ctx.strokeStyle = `rgba(254,240,138,${g.life})`; ctx.lineWidth = 6 * g.life; ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, 7); ctx.stroke();
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx; s.y += s.vy; s.vx *= .97; s.vy *= .97; s.life -= .012;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
       ctx.globalAlpha = s.life; ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, s.s, s.s); ctx.globalAlpha = 1;
     }
-
-    if (mode === 'final' && champion && el > 3.3) {
-      const p = Math.min(1, (el - 3.3) / 2.5);
-      ship(W / 2, H * .48 - H * .3 * p, t);
-    }
+    if (mode === 'final') cinematic(el, t, dt);
     if (flash > .01) { ctx.fillStyle = `rgba(254,249,195,${flash})`; ctx.fillRect(0, 0, W, H); flash *= .9; }
     ctx.restore();
-    if (game && game.phase === 'playing') {
-      const left = Math.max(0, deadline - now);
-      $('timeBar').style.width = left / game.cfg.duration * 100 + '%';
-    }
+    if (game && game.phase === 'playing') $('timeBar').style.width = Math.max(0, deadline - now) / game.cfg.duration * 100 + '%';
     requestAnimationFrame(frame);
   }
+
+  function build(fresh) {
+    const old = new Map(fresh ? [] : worlds.map(w => [w.key, w]));
+    const list = gameMode === 'teams'
+      ? [0, 1].map(i => ({ key: i, theme: i, color: i ? '#f87171' : '#38bdf8', name: TEAM_NAME[i], off: false }))
+      : players.map((p, i) => ({ key: p.id, theme: i % THEMES.length, color: p.color, name: p.name, off: p.lives <= 0 }));
+    worlds = list.map(w => Object.assign(old.get(w.key) || { damage: 0, dead: false }, w));
+  }
+  build(true);
   requestAnimationFrame(frame);
 
   return {
-    reset() { mode = 'idle'; near = nearTarget = 0; damage = [0, 0]; missiles = []; sparks = []; players = []; champion = null; },
+    reset() { mode = 'idle'; missiles = []; sparks = []; rings = []; players = []; champion = null; gameMode = 'teams'; build(true); },
     sync(s) {
       players = s.players; gameMode = s.cfg.mode;
-      if (s.phase === 'room' || (s.phase === 'playing' && s.round === 1)) { damage = [0, 0]; missiles = []; }
-      if (s.phase === 'room' || s.phase === 'playing') { mode = 'idle'; champion = null; }
-      if (s.phase === 'room') nearTarget = 0;
-      else if (s.phase === 'playing') nearTarget = Math.min(1, (s.round - 1) / s.cfg.rounds);
-      else if (s.phase === 'result') nearTarget = Math.min(1, s.round / s.cfg.rounds);
+      const fresh = s.phase === 'room' || (s.phase === 'playing' && s.round === 1);
+      if (s.phase !== 'final') { build(fresh); mode = s.phase === 'result' && mode === 'battle' ? 'battle' : 'idle'; champion = null; }
+      if (fresh) missiles = [];
     },
-    battle(power, gold = []) {
+    battle(gold = []) {
       mode = 'battle'; t0 = performance.now(); missiles = [];
+      const teams = gameMode === 'teams';
+      const power = teams ? [0, 1].map(i => players.filter(p => p.team === i).reduce((s, p) => s + Math.max(0, p.gain), 0)) : players.map(p => Math.max(0, p.gain));
       const max = Math.max(1, ...power);
-      [0, 1].forEach(from => {
-        const n = power[from] > 0 ? Math.max(2, Math.round(power[from] / max * 9)) : 0;
-        for (let i = 0; i < n; i++) missiles.push({ from, start: .4 + i * .32 + from * .15, dur: 1.5, arc: (i % 2 ? 1 : -1) * (.15 + Math.random() * .25), ox: Math.random() - .5, oy: Math.random() - .5, hit: .15 * power[from] / max / n });
+      const worldOf = p => worlds.find(w => w.key === (teams ? p.team : p.id));
+      const target = (from, i) => { const others = worlds.filter(w => w !== from); return others[i % others.length]; };
+      worlds.forEach((from, j) => {
+        if (worlds.length < 2 || !power[j]) return;
+        const n = Math.max(1, Math.round(power[j] / max * (teams ? 9 : Math.max(2, 16 / worlds.length))));
+        for (let i = 0; i < n; i++) missiles.push({ from, to: target(from, i + j), start: .3 + i * .3 + j * .08, dur: 1.5, arc: (i % 2 ? 1 : -1) * (.15 + Math.random() * .3), ox: Math.random() - .5, oy: Math.random() - .5, hit: (teams ? .14 : .1) * power[j] / max / n });
       });
       gold.forEach((g, i) => {
-        const from = gameMode === 'teams' ? g.team : i % 2;
-        missiles.push({ from, big: true, start: 1.6 + i * .25, dur: 2, arc: i % 2 ? .3 : -.3, ox: 0, oy: 0, hit: .08 });
+        const from = worldOf(g);
+        if (from && worlds.length > 1) missiles.push({ from, to: target(from, i), big: true, start: 1.6 + i * .2, dur: 2, arc: i % 2 ? .35 : -.35, ox: 0, oy: 0, hit: .07 });
       });
       tone(200, 1.2, 'sawtooth', .05, 900);
     },
     final(winTeam, champ) {
+      build(false);
       mode = 'final'; t0 = performance.now(); missiles = []; champion = champ; exploded = false;
-      loser = winTeam === null ? [0, 1] : [1 - winTeam];
-      tone(90, 2.8, 'sawtooth', .08, 500);
+      winnerKey = winTeam === null ? champ.id : winTeam;
+      worlds.forEach(w => { w.dead = false; if (w.key === winnerKey) w.off = false; });
+      shipFrom = worlds.find(w => w.key === (winTeam === null ? champ.id : champ.team));
+      tone(80, 2.6, 'sawtooth', .09, 700);
+      setTimeout(() => { if (mode === 'final') tone(900, 1.4, 'sawtooth', .1, 90); }, 2600);
     }
   };
+})();
+
+const music = (() => {
+  let on = store.get('music', true), ac = null, master = null, timer = null, next = 0, step = 0, intense = false;
+  const hz = n => 440 * 2 ** ((n - 69) / 12);
+  const CHORDS = [[50, 57, 62, 65], [46, 53, 58, 62], [41, 53, 57, 60], [48, 55, 60, 64], [50, 57, 62, 65], [46, 53, 58, 62], [43, 55, 58, 62], [45, 52, 57, 61]];
+  const MELODY = [[74, 0, 77, 76], [74, 0, 70, 0], [72, 0, 69, 72], [76, 0, 74, 72], [81, 0, 79, 77], [77, 0, 74, 0], [79, 77, 74, 70], [73, 0, 76, 0]];
+  const BAR = 3.6, BEAT = BAR / 4;
+
+  function voice(c, out, freq, at, dur, type, vol, attack, cutoff) {
+    const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = type; o.frequency.value = freq; f.type = 'lowpass'; f.frequency.value = cutoff;
+    g.gain.setValueAtTime(.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + attack);
+    g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    o.connect(f); f.connect(g); g.connect(out); o.start(at); o.stop(at + dur + .05);
+  }
+  function drum(c, out, at, vol) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(38, at + .5);
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.0001, at + .9);
+    o.connect(g); g.connect(out); o.start(at); o.stop(at + 1);
+  }
+  function bar(c, out, i, at, hard) {
+    const chord = CHORDS[i % 8], loud = hard || i % 16 >= 8;
+    chord.slice(1).forEach(n => [-.6, .6].forEach(d => voice(c, out, hz(n) + d, at, BAR * 1.15, 'sawtooth', .028, 1.1, loud ? 1500 : 800)));
+    voice(c, out, hz(chord[0] - 12), at, BAR, 'triangle', .17, .25, 500);
+    MELODY[i % 8].forEach((n, k) => {
+      if (!n) return;
+      voice(c, out, hz(n), at + k * BEAT, BEAT * 2.2, 'triangle', .11, .03, 3000);
+      if (loud) voice(c, out, hz(n - 12), at + k * BEAT, BEAT * 2, 'sawtooth', .04, .25, 1400);
+    });
+    drum(c, out, at, loud ? .42 : .2);
+    if (loud) { drum(c, out, at + BEAT * 2, .28); drum(c, out, at + BEAT * 3.5, .18); }
+    if (hard) [1, 2.5, 3].forEach(b => drum(c, out, at + BEAT * b, .25));
+  }
+  function chain(c) {
+    const gain = c.createGain(), comp = c.createDynamicsCompressor(), delay = c.createDelay(1), back = c.createGain();
+    delay.delayTime.value = BEAT * .75; back.gain.value = .28;
+    gain.connect(comp); gain.connect(delay); delay.connect(back); back.connect(delay); back.connect(comp); comp.connect(c.destination);
+    return gain;
+  }
+  function tick() {
+    if (next < ac.currentTime) next = ac.currentTime + .1;
+    while (next < ac.currentTime + 2) { bar(ac, master, step++, next, intense); next += BAR; }
+  }
+  function start() {
+    if (!on || timer) return ac && ac.resume();
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = chain(ac); master.gain.value = .55; next = 0; step = 0;
+    ac.resume(); tick(); timer = setInterval(tick, 400);
+  }
+  function stop() {
+    clearInterval(timer); timer = null;
+    if (ac) ac.close();
+    ac = null;
+  }
+  const label = () => { $('btnMusic').textContent = on ? '🎵 Sí' : '🎵 No'; $('btnMusic').setAttribute('aria-label', on ? 'Música activada' : 'Música desactivada'); };
+  $('btnMusic').onclick = () => { on = !on; store.set('music', on); on ? start() : stop(); label(); };
+  ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, e => { if (e.target.id !== 'btnMusic') start(); }));
+  label();
+  return { setIntense(v) { intense = v; }, render: (c, bars, hard) => { const out = chain(c); out.gain.value = .55; for (let i = 0; i < bars; i++) bar(c, out, i, i * BAR, hard); }, state: () => ac && ac.state };
 })();
 
 function modal(title, html) { $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modal').classList.add('open'); }
@@ -1273,6 +1476,7 @@ $('btnRules').onclick = () => modal('Reglas', `
   <p><b>Todos contra todos:</b> pierdes una vida si no respondes, si repites o si quedas de último (con 3 o más jugadores).</p>
   <p><b>Habilidades (una vez por partida):</b> Doble impacto, Escudo y Sabotaje.</p>
   <p><b>Última ronda:</b> Doomsday, puntos dobles. El primer lugar en puntos escapa en la nave.</p>
+  <p><b>Rayo final:</b> en 5 vs 5 la Tierra ganadora destruye a la otra. En todos contra todos cada jugador tiene su mundo y solo sobrevive el del primer lugar.</p>
   <p><b>Anfitrión:</b> puede aceptar o anular respuestas. En las preguntas que él agregue vale cualquier respuesta.</p>`);
 $('btnMissions').onclick = () => modal('Misiones', `<p>Puntos: ${Math.min(missions.pts, 1500)}/1500</p><p>Respuestas únicas: ${Math.min(missions.unique, 10)}/10</p><p>Partidas terminadas: ${Math.min(missions.games, 3)}/3</p><p>Completa las tres para desbloquear la <b>Corona Dorada</b>.</p>`);
 $('btnSkins').onclick = skinsModal;
