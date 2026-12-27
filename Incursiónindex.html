@@ -140,6 +140,7 @@ input,select,.field input,.field select{font-size:16px}
       <input class="text grow" id="joinCode" maxlength="8" placeholder="Código de sala">
       <button class="btn" id="btnJoin">UNIRME</button>
     </div>
+    <small id="joinHelp" role="status"></small>
     <div class="row">
       <button class="btn grow" id="btnRules">Reglas</button>
       <button class="btn grow" id="btnSkins">Vestidor</button>
@@ -381,6 +382,12 @@ function tone(freq, dur = .14, type = 'sine', vol = .07, to = null) {
 }
 const boom = () => { tone(130, .6, 'sawtooth', .12, 30); tone(70, .8, 'square', .08, 25); };
 
+// Pega aquí las credenciales de tu servidor TURN (ayuda a quienes no logran conectarse). Ejemplo:
+// { urls: 'turn:standard.relay.metered.ca:443', username: 'TU_USUARIO', credential: 'TU_CLAVE' },
+const SERVIDORES_TURN = [
+];
+const peerOptions = SERVIDORES_TURN.length ? { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...SERVIDORES_TURN] } } : undefined;
+let joinTimer;
 const myName = () => ($('nick').value.trim() || 'Explorador').slice(0, 14);
 const roomId = code => 'incursion-v7-' + code;
 const newCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random() * 32 | 0]).join('');
@@ -401,7 +408,7 @@ function createRoom(tries = 0) {
   if (typeof Peer === 'undefined') return toast('No cargó la librería P2P. Revisa tu internet.');
   const code = newCode();
   toast('Creando sala...');
-  peer = new Peer(roomId(code));
+  peer = new Peer(roomId(code), peerOptions);
   peer.on('open', () => {
     isHost = true; myId = 'host';
     host = { code, phase: 'room', cfg: { mode: 'teams', rounds: 7, duration: 22000, lives: 3, deck: 'all' }, players: [], round: 0, q: null, used: new Set(), custom: [], battle: null, final: null, history: [], battleId: 0, finalId: 0, deadline: 0 };
@@ -419,27 +426,41 @@ function createRoom(tries = 0) {
   peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
 }
 
-function joinRoom(code) {
+function joinRoom(code, attempt = 1) {
   code = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!code) return toast('Escribe el código de la sala');
   leave();
   if (typeof Peer === 'undefined') return toast('No cargó la librería P2P. Revisa tu internet.');
-  toast('Conectando a la sala ' + code + '...');
-  peer = new Peer();
+  $('joinCode').value = code;
+  $('joinHelp').textContent = `Conectando a la sala ${code}... (intento ${attempt} de 3)`;
+  const retry = () => {
+    leave();
+    if (attempt < 3) return joinRoom(code, attempt + 1);
+    $('joinHelp').textContent = 'No se pudo conectar: tu red parece estar bloqueando la partida. Cambia entre wifi y datos, apaga la VPN, abre el enlace en Chrome o Safari y presiona UNIRME.';
+  };
+  joinTimer = setTimeout(retry, 12000);
+  peer = new Peer(undefined, peerOptions);
   peer.on('open', id => {
     myId = id;
     hostConn = peer.connect(roomId(code), { reliable: true });
     hostConn.on('open', () => hostConn.send({ type: 'join', name: myName(), color: SKINS[skin].color }));
     hostConn.on('data', d => {
+      clearTimeout(joinTimer); $('joinHelp').textContent = '';
       if (d.type === 'state') applyState(d.state);
       else if (d.type === 'full') { leave(); toast('La sala está llena (máximo 10)'); }
     });
     hostConn.on('close', () => { leave(); toast('El anfitrión cerró la sala'); });
   });
-  peer.on('error', e => toast(e.type === 'peer-unavailable' ? 'No existe la sala ' + code : 'Problema de conexión: ' + e.type));
+  peer.on('error', e => {
+    if (game) return toast('Problema de conexión: ' + e.type);
+    if (e.type !== 'peer-unavailable') return retry();
+    leave();
+    $('joinHelp').textContent = `No existe la sala ${code}. Revisa el código, que el anfitrión siga dentro y recarga la página.`;
+  });
 }
 
 function leave() {
+  clearTimeout(joinTimer); $('joinHelp').textContent = '';
   if (hostConn) hostConn.removeAllListeners('close');
   if (peer) peer.destroy();
   peer = null; hostConn = null; host = null; game = null; isHost = false;
@@ -1617,7 +1638,7 @@ $('resultRows').onclick = e => {
 $('btnAgain').onclick = () => { host.phase = 'room'; host.final = null; host.players.forEach(p => p.lives = host.cfg.lives); publish(); };
 
 const invited = new URLSearchParams(location.search).get('room');
-if (invited) { $('joinCode').value = invited.toUpperCase(); toast('Escribe tu apodo y presiona UNIRME'); }
+if (invited) { $('joinCode').value = invited.toUpperCase(); if (store.get('nick', '').trim()) joinRoom(invited); else toast('Escribe tu apodo y presiona UNIRME'); }
 </script>
 </body>
 </html>
